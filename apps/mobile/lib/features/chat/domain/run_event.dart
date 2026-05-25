@@ -74,6 +74,40 @@ abstract class RunEventEnvelope with _$RunEventEnvelope {
       _$RunEventEnvelopeFromJson(json);
 }
 
+class AgentRunSummary {
+  const AgentRunSummary({required this.id, required this.status});
+
+  factory AgentRunSummary.fromJson(Map<String, dynamic> json) {
+    return AgentRunSummary(
+      id: json['id'] as String,
+      status: json['status'] as String,
+    );
+  }
+
+  final String id;
+  final String status;
+}
+
+class RunDetail {
+  const RunDetail({
+    required this.id,
+    required this.status,
+    required this.prompt,
+  });
+
+  factory RunDetail.fromJson(Map<String, dynamic> json) {
+    return RunDetail(
+      id: json['id'] as String,
+      status: json['status'] as String,
+      prompt: json['prompt'] as String? ?? '',
+    );
+  }
+
+  final String id;
+  final String status;
+  final String prompt;
+}
+
 @freezed
 abstract class Agent with _$Agent {
   const factory Agent({

@@ -1,15 +1,18 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/features/chat/presentation/chat_screen.dart';
 import 'package:flutter/material.dart';
 
 class ChatMessageList extends StatelessWidget {
   const ChatMessageList({
     super.key,
+    this.turns = const [],
     required this.userPrompt,
     required this.assistantText,
     required this.toolCalls,
   });
 
+  final List<ChatTurn> turns;
   final String? userPrompt;
   final String assistantText;
   final List<String> toolCalls;
@@ -17,7 +20,11 @@ class ChatMessageList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    if (userPrompt == null && assistantText.isEmpty && toolCalls.isEmpty) {
+    final hasCurrent = (userPrompt != null && userPrompt!.isNotEmpty) ||
+        assistantText.isNotEmpty ||
+        toolCalls.isNotEmpty;
+
+    if (turns.isEmpty && !hasCurrent) {
       return Center(
         child: Text(
           context.l10n.composerHint,
@@ -33,48 +40,82 @@ class ChatMessageList extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(AppTokens.spacingLg),
         children: [
+          for (final turn in turns) ...[
+            _UserBubble(text: turn.userPrompt),
+            if (turn.assistantText.isNotEmpty)
+              _AssistantBubble(text: turn.assistantText),
+            ...turn.toolCalls.map(_ToolChip.new),
+            const SizedBox(height: AppTokens.spacingMd),
+          ],
           if (userPrompt != null && userPrompt!.isNotEmpty)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                constraints: BoxConstraints(
-                  maxWidth: MediaQuery.sizeOf(context).width * 0.85,
-                ),
-                margin: const EdgeInsets.only(bottom: AppTokens.spacingMd),
-                padding: const EdgeInsets.all(AppTokens.spacingLg),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-                ),
-                child: SelectableText(
-                  userPrompt!,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-            ),
-          if (assistantText.isNotEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(AppTokens.spacingLg),
-              decoration: BoxDecoration(
-                color: theme.cardTheme.color,
-                borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-              ),
-              child: SelectableText(
-                assistantText,
-                style: theme.textTheme.bodyLarge,
-              ),
-            ),
-          ...toolCalls.map(
-            (call) => Padding(
-              padding: const EdgeInsets.only(top: AppTokens.spacingSm),
-              child: Chip(
-                avatar: const Icon(Icons.build, size: 16),
-                label: Text(call, style: AppTokens.bodyMedium),
-              ),
-            ),
-          ),
+            _UserBubble(text: userPrompt!),
+          if (assistantText.isNotEmpty) _AssistantBubble(text: assistantText),
+          ...toolCalls.map(_ToolChip.new),
         ],
+      ),
+    );
+  }
+}
+
+class _UserBubble extends StatelessWidget {
+  const _UserBubble({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.85,
+        ),
+        margin: const EdgeInsets.only(bottom: AppTokens.spacingMd),
+        padding: const EdgeInsets.all(AppTokens.spacingLg),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+        ),
+        child: SelectableText(text, style: theme.textTheme.bodyLarge),
+      ),
+    );
+  }
+}
+
+class _AssistantBubble extends StatelessWidget {
+  const _AssistantBubble({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: AppTokens.spacingMd),
+      padding: const EdgeInsets.all(AppTokens.spacingLg),
+      decoration: BoxDecoration(
+        color: theme.cardTheme.color,
+        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+      ),
+      child: SelectableText(text, style: theme.textTheme.bodyLarge),
+    );
+  }
+}
+
+class _ToolChip extends StatelessWidget {
+  const _ToolChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTokens.spacingSm),
+      child: Chip(
+        avatar: const Icon(Icons.build, size: 16),
+        label: Text(label, style: AppTokens.bodyMedium),
       ),
     );
   }

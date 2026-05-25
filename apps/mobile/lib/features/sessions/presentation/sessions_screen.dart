@@ -11,6 +11,9 @@ import 'package:go_router/go_router.dart';
 
 final agentsListProvider = FutureProvider<List<Agent>>((ref) async {
   final result = await ref.watch(agentsRepositoryProvider).listAgents();
+  if (result.isErr) {
+    throw result.errorOrNull!;
+  }
   return result.valueOrNull ?? [];
 });
 

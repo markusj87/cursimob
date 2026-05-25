@@ -89,6 +89,30 @@ class AuthRepository {
     return token != null && token.isNotEmpty;
   }
 
+  Future<Result<void>> refreshSession() async {
+    final refresh = await _tokenStorage.readRefreshToken();
+    if (refresh == null || refresh.isEmpty) {
+      return err(
+        const AppError(
+          code: 'unauthorized',
+          message: 'Session expired',
+          retryable: false,
+        ),
+      );
+    }
+    try {
+      final tokens = await _client.postJson(
+        '/auth/refresh',
+        data: {'refreshToken': refresh},
+        parser: AuthTokens.fromJson,
+      );
+      await _persist(tokens);
+      return ok(null);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
   Future<void> _persist(AuthTokens tokens) {
     return _tokenStorage.saveTokens(
       accessToken: tokens.accessToken,

@@ -1,5 +1,6 @@
 import 'package:cursimob/app/network_providers.dart';
 import 'package:cursimob/app/session_providers.dart';
+import 'package:cursimob/core/result/app_error.dart';
 import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/auth/domain/auth_models.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
@@ -56,5 +57,8 @@ final userProfileProvider = FutureProvider<UserProfile?>((ref) async {
   final hasSession = await ref.watch(authSessionProvider.future);
   if (!hasSession) return null;
   final result = await ref.watch(authRepositoryProvider).me();
+  if (result.isErr) {
+    throw result.errorOrNull!;
+  }
   return result.valueOrNull;
 });

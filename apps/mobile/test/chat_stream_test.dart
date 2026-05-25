@@ -50,6 +50,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: ChatMessageList(
+            turns: const [],
             userPrompt: 'Fix the bug',
             assistantText: 'Done.',
             toolCalls: ['read_file: lib/main.dart'],

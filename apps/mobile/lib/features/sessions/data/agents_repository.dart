@@ -8,6 +8,18 @@ class AgentsRepository {
 
   final DioClient _client;
 
+  Future<Result<Agent>> getAgent(String id) async {
+    try {
+      final agent = await _client.getJson(
+        '/agents/$id',
+        parser: Agent.fromJson,
+      );
+      return ok(agent);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
   Future<Result<List<Agent>>> listAgents() async {
     try {
       final response = await _client.getJson(

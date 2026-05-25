@@ -36,6 +36,54 @@ export async function processRunJob(
   }
 
   if (run.cursorRunId && run.status === "running") {
+    const agent = await db.query.agents.findFirst({
+      where: eq(agents.id, run.agentId),
+    });
+    if (!agent) {
+      return;
+    }
+    const sdkResult = await cursor.withUserKey(db, run.userId, async (apiKey) => {
+      return cursor.getRun(apiKey, agent.cursorAgentId, run.cursorRunId!);
+    });
+    if (!sdkResult.ok) {
+      await markError(
+        db,
+        redis,
+        job.runId,
+        sdkResult.error.code,
+        sdkResult.error.message,
+        await nextSeq(db, job.runId),
+        sdkResult.error.details,
+      );
+      return;
+    }
+    if (!sdkResult.value.ok) {
+      await markError(
+        db,
+        redis,
+        job.runId,
+        sdkResult.value.error.code,
+        sdkResult.value.error.message,
+        await nextSeq(db, job.runId),
+        sdkResult.value.error.details,
+      );
+      return;
+    }
+    const mapped = mapSdkTerminalStatus(sdkResult.value.value.status);
+    if (mapped) {
+      if (mapped === "cancelled") {
+        await finalizeCancelled(db, redis, job.runId, run.mode);
+      } else {
+        const dbStatus = mapped;
+        await db
+          .update(runs)
+          .set({ status: dbStatus, finishedAt: new Date() })
+          .where(eq(runs.id, job.runId));
+        await publishStatusEvent(db, redis, job.runId, dbStatus, run.mode);
+      }
+      return;
+    }
+    // Cursor run still active — another worker instance is processing it.
     return;
   }
 

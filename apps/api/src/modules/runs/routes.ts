@@ -4,6 +4,7 @@ import { and, eq, gt, desc } from "drizzle-orm";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError } from "../../lib/auth-middleware.js";
 import { removeRunJob } from "../../lib/queue.js";
+import { finalizeCancelledRun } from "../../lib/run-finalize.js";
 import { afterSeqQuerySchema, uuidParamSchema } from "../../lib/route-params.js";
 import { runs, runEvents, agents } from "../../db/schema.js";
 
@@ -117,9 +118,32 @@ export async function registerRunsRoutes(
         .set({ status: "cancelling" })
         .where(eq(runs.id, id));
       await deps.redis.publish(`run:${id}:cancel`, "1");
+
       if (row.status === "queued") {
         await removeRunJob(deps.runQueue, id);
+        await finalizeCancelledRun(deps, id, row.mode);
+        return reply.status(204).send();
       }
+
+      if (row.cursorRunId) {
+        const agent = await deps.db.query.agents.findFirst({
+          where: eq(agents.id, row.agentId),
+        });
+        if (agent) {
+          void deps.cursor
+            .withUserKey(deps.db, request.userId, async (apiKey) => {
+              return deps.cursor.cancelRun(
+                apiKey,
+                agent.cursorAgentId,
+                row.cursorRunId!,
+              );
+            })
+            .catch(() => {
+              // Worker may still cancel in-process; reconcile handles stale runs.
+            });
+        }
+      }
+
       return reply.status(204).send();
     },
   );

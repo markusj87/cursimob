@@ -8,6 +8,32 @@ class ChatRepository {
 
   final DioClient _client;
 
+  Future<Result<List<AgentRunSummary>>> listAgentRuns(String agentId) async {
+    try {
+      final items = await _client.getJson(
+        '/agents/$agentId/runs',
+        parser: (json) => (json['items'] as List<dynamic>)
+            .map((e) => AgentRunSummary.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+      return ok(items);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
+  Future<Result<RunDetail>> getRun(String runId) async {
+    try {
+      final run = await _client.getJson(
+        '/runs/$runId',
+        parser: RunDetail.fromJson,
+      );
+      return ok(run);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
   Future<Result<List<ModelItem>>> listModels() async {
     try {
       final models = await _client.getJson(

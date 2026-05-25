@@ -5,8 +5,8 @@ services:
       POSTGRES_USER: cursimob
       POSTGRES_PASSWORD: cursimob
       POSTGRES_DB: cursimob
-    ports:
-      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U cursimob"]
       interval: 5s
@@ -15,8 +15,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -41,13 +39,18 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
 
   worker:
     build:
       context: ../..
       dockerfile: tooling/docker/Dockerfile.worker
-    ports:
-      - "3001:3001"
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://cursimob:cursimob@postgres:5432/cursimob
@@ -58,3 +61,15 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
