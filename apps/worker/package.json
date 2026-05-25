@@ -1,0 +1,31 @@
+{
+  "name": "@cursimob/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cursimob/contracts": "workspace:*",
+    "@cursimob/shared": "workspace:*",
+    "@cursor/sdk": "^1.0.13",
+    "bullmq": "^5.53.0",
+    "drizzle-orm": "^0.43.1",
+    "ioredis": "^5.6.1",
+    "pg": "^8.16.0",
+    "uuidv7": "^1.0.2",
+    "zod": "^3.25.28"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "@types/pg": "^8.15.2",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}

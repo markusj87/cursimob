@@ -1,0 +1,959 @@
+openapi: 3.1.0
+info:
+  title: cursimob API
+  version: 0.1.0
+  description: Mobile client API for Cursor cloud agent sessions.
+servers:
+  - url: http://localhost:3000/v1
+paths:
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+  /auth/refresh:
+    post:
+      operationId: refresh
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: No Content
+  /me:
+    get:
+      operationId: getMe
+      tags: [me]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: patchMe
+      tags: [me]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchMeRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+  /me/cursor-key:
+    put:
+      operationId: putCursorKey
+      tags: [keys]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cursorApiKey]
+              properties:
+                cursorApiKey:
+                  type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CursorKeyStatus"
+    get:
+      operationId: getCursorKey
+      tags: [keys]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CursorKeyStatus"
+  /me/models:
+    get:
+      operationId: listModels
+      tags: [models]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ModelItem"
+  /me/repos:
+    get:
+      operationId: listRepos
+      tags: [repos]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepoListResponse"
+  /me/repos/check:
+    post:
+      operationId: checkRepos
+      tags: [repos]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepoCheckResponse"
+  /agents:
+    post:
+      operationId: createAgent
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAgentRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+    get:
+      operationId: listAgents
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Agent"
+  /agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+    patch:
+      operationId: patchAgent
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchAgentRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+  /agents/{id}/archive:
+    post:
+      operationId: archiveAgent
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: No Content
+  /agents/{id}/runs:
+    post:
+      operationId: startRun
+      tags: [runs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartRunRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunSummary"
+    get:
+      operationId: listAgentRuns
+      tags: [runs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RunSummary"
+  /runs/{id}:
+    get:
+      operationId: getRun
+      tags: [runs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunDetail"
+  /runs/{id}/cancel:
+    post:
+      operationId: cancelRun
+      tags: [runs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "202":
+          description: Accepted
+  /runs/{id}/events:
+    get:
+      operationId: listRunEvents
+      tags: [runs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: afterSeq
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RunEventEnvelope"
+  /agents/{id}/usage:
+    get:
+      operationId: getAgentUsage
+      tags: [usage]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageSummary"
+  /me/usage:
+    get:
+      operationId: getMyUsage
+      tags: [usage]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageSummary"
+  /agents/{id}/budget:
+    put:
+      operationId: putAgentBudget
+      tags: [usage]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+  /me/budget:
+    put:
+      operationId: putMyBudget
+      tags: [usage]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        locale:
+          type: string
+          enum: [en, sv]
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthTokens:
+      type: object
+      required: [accessToken, refreshToken, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+    UserProfile:
+      type: object
+      required: [id, email, locale, theme, onboardingStep]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        locale:
+          type: string
+        theme:
+          type: string
+          enum: [dark, light]
+        onboardingStep:
+          type: integer
+    PatchMeRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        locale:
+          type: string
+          enum: [en, sv]
+        theme:
+          type: string
+          enum: [dark, light]
+        onboardingStep:
+          type: integer
+          minimum: 0
+          maximum: 4
+    CursorKeyStatus:
+      type: object
+      required: [maskedSuffix, valid]
+      properties:
+        maskedSuffix:
+          type: string
+        valid:
+          type: boolean
+        validatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ModelItem:
+      type: object
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        description:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelParameter"
+        variants:
+          type: array
+          items:
+            type: object
+    ModelParameter:
+      type: object
+      required: [id, values]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        values:
+          type: array
+          items:
+            type: object
+            required: [value]
+            properties:
+              value:
+                type: string
+              displayName:
+                type: string
+    RepoListResponse:
+      type: object
+      required: [connected, items]
+      properties:
+        connected:
+          type: boolean
+        items:
+          type: array
+          items:
+            type: object
+            required: [url]
+            properties:
+              url:
+                type: string
+    RepoCheckResponse:
+      type: object
+      required: [connected]
+      properties:
+        connected:
+          type: boolean
+        provider:
+          type: string
+        helpUrl:
+          type: string
+    CreateAgentRequest:
+      type: object
+      required: [repoUrl, baseBranch]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+        repoUrl:
+          type: string
+          format: uri
+        baseBranch:
+          type: string
+        defaultModel:
+          type: string
+        defaultParams:
+          type: array
+          items:
+            type: object
+            required: [id, value]
+            properties:
+              id:
+                type: string
+              value:
+                type: string
+        defaultMode:
+          type: string
+          enum: [agent, plan]
+    PatchAgentRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+        defaultModel:
+          type: string
+        defaultParams:
+          type: array
+          items:
+            type: object
+            required: [id, value]
+            properties:
+              id:
+                type: string
+              value:
+                type: string
+        defaultMode:
+          type: string
+          enum: [agent, plan]
+    Agent:
+      type: object
+      required: [id, title, repoUrl, baseBranch, defaultModel, defaultMode, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        repoUrl:
+          type: string
+        baseBranch:
+          type: string
+        defaultModel:
+          type: string
+        defaultParams:
+          type: array
+          items:
+            type: object
+        defaultMode:
+          type: string
+        cursorAgentId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type: string
+          format: date-time
+          nullable: true
+    StartRunRequest:
+      type: object
+      required: [prompt]
+      additionalProperties: false
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+        model:
+          type: string
+        params:
+          type: array
+          items:
+            type: object
+            required: [id, value]
+            properties:
+              id:
+                type: string
+              value:
+                type: string
+        mode:
+          type: string
+          enum: [agent, plan]
+    RunSummary:
+      type: object
+      required: [id, agentId, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        agentId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        model:
+          type: string
+        mode:
+          type: string
+        prUrl:
+          type: string
+        prBranch:
+          type: string
+        usage:
+          type: object
+        durationMs:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+    RunDetail:
+      allOf:
+        - $ref: "#/components/schemas/RunSummary"
+        - type: object
+          properties:
+            prompt:
+              type: string
+            errorCode:
+              type: string
+            errorPayload:
+              type: object
+    RunEventEnvelope:
+      type: object
+      required: [seq, event]
+      properties:
+        seq:
+          type: integer
+        event:
+          $ref: "#/components/schemas/RunEvent"
+    RunEvent:
+      oneOf:
+        - $ref: "#/components/schemas/StatusEvent"
+        - $ref: "#/components/schemas/MessageEvent"
+        - $ref: "#/components/schemas/ToolCallEvent"
+        - $ref: "#/components/schemas/FileDiffEvent"
+        - $ref: "#/components/schemas/PlanEvent"
+        - $ref: "#/components/schemas/PullRequestEvent"
+        - $ref: "#/components/schemas/UsageEvent"
+        - $ref: "#/components/schemas/ErrorEvent"
+      discriminator:
+        propertyName: type
+        mapping:
+          status: "#/components/schemas/StatusEvent"
+          message: "#/components/schemas/MessageEvent"
+          tool_call: "#/components/schemas/ToolCallEvent"
+          file_diff: "#/components/schemas/FileDiffEvent"
+          plan: "#/components/schemas/PlanEvent"
+          pull_request: "#/components/schemas/PullRequestEvent"
+          usage: "#/components/schemas/UsageEvent"
+          error: "#/components/schemas/ErrorEvent"
+    StatusEvent:
+      type: object
+      required: [type, state]
+      properties:
+        type:
+          type: string
+          const: status
+        state:
+          type: string
+          enum: [queued, running, done, error]
+        mode:
+          type: string
+          enum: [agent, plan]
+    MessageEvent:
+      type: object
+      required: [type, role, deltaText]
+      properties:
+        type:
+          type: string
+          const: message
+        role:
+          type: string
+          const: assistant
+        deltaText:
+          type: string
+    ToolCallEvent:
+      type: object
+      required: [type, name, summary]
+      properties:
+        type:
+          type: string
+          const: tool_call
+        name:
+          type: string
+        summary:
+          type: string
+        status:
+          type: string
+    FileDiffEvent:
+      type: object
+      required: [type, path, patch]
+      properties:
+        type:
+          type: string
+          const: file_diff
+        path:
+          type: string
+        patch:
+          type: string
+    PlanEvent:
+      type: object
+      required: [type, markdown]
+      properties:
+        type:
+          type: string
+          const: plan
+        markdown:
+          type: string
+    PullRequestEvent:
+      type: object
+      required: [type, number, url, branch]
+      properties:
+        type:
+          type: string
+          const: pull_request
+        number:
+          type: integer
+        url:
+          type: string
+        branch:
+          type: string
+    UsageEvent:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          const: usage
+        tokensIn:
+          type: integer
+        tokensOut:
+          type: integer
+        cacheReadTokens:
+          type: integer
+        cacheWriteTokens:
+          type: integer
+    ErrorEvent:
+      type: object
+      required: [type, code, message, retryable]
+      properties:
+        type:
+          type: string
+          const: error
+        code:
+          type: string
+        message:
+          type: string
+        retryable:
+          type: boolean
+        provider:
+          type: string
+        helpUrl:
+          type: string
+    UsageSummary:
+      type: object
+      required: [totalTokensIn, totalTokensOut, runCount]
+      properties:
+        totalTokensIn:
+          type: integer
+        totalTokensOut:
+          type: integer
+        runCount:
+          type: integer
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+    BudgetRequest:
+      type: object
+      required: [tokenCeiling, period]
+      additionalProperties: false
+      properties:
+        tokenCeiling:
+          type: integer
+          minimum: 1
+        period:
+          type: string
+          enum: [daily, agent]
+        warnAtPct:
+          type: integer
+          minimum: 1
+          maximum: 100
+    Budget:
+      type: object
+      required: [id, tokenCeiling, period, warnAtPct]
+      properties:
+        id:
+          type: string
+          format: uuid
+        agentId:
+          type: string
+          format: uuid
+          nullable: true
+        tokenCeiling:
+          type: integer
+        period:
+          type: string
+        warnAtPct:
+          type: integer
+    ApiError:
+      type: object
+      required: [code, message, retryable]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        retryable:
+          type: boolean
+        details:
+          type: object

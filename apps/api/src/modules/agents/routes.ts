@@ -1,0 +1,174 @@
+import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { and, eq, isNull } from "drizzle-orm";
+import type { AppDeps } from "../../app.js";
+import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
+import { writeAudit } from "../../lib/audit.js";
+import { agents } from "../../db/schema.js";
+import { createAgentSchema } from "../auth/schema.js";
+
+/** Cloud agent session management. */
+export async function registerAgentsRoutes(
+  app: FastifyInstance,
+  deps: AppDeps,
+): Promise<void> {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+
+  r.post(
+    "/v1/agents",
+    {
+      preHandler: requireAuth,
+      schema: { body: createAgentSchema },
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const body = request.body;
+      const created = await deps.cursor.withUserKey(
+        deps.db,
+        request.userId,
+        async (apiKey) => {
+          const result = await deps.cursor.createAgent({
+            apiKey,
+            title: body.title,
+            repoUrl: body.repoUrl,
+            baseBranch: body.baseBranch,
+            defaultModel: body.defaultModel,
+            defaultParams: body.defaultParams,
+            defaultMode: body.defaultMode,
+          });
+          if (!result.ok) {
+            throw result.error;
+          }
+          return result.value;
+        },
+      );
+      if (!created.ok) {
+        const status =
+          created.error.code === "integration_not_connected" ? 422 : 400;
+        return sendError(reply, status, {
+          code: created.error.code,
+          message: created.error.message,
+          retryable: created.error.retryable,
+          details: created.error.details,
+        });
+      }
+      const { cursorAgentId } = created.value;
+      const id = newId();
+      const title =
+        body.title ??
+        body.repoUrl.split("/").pop()?.replace(".git", "") ??
+        "Agent";
+      const [row] = await deps.db
+        .insert(agents)
+        .values({
+          id,
+          userId: request.userId,
+          cursorAgentId,
+          repoUrl: body.repoUrl,
+          baseBranch: body.baseBranch,
+          title,
+          defaultModel: body.defaultModel ?? "composer-2.5",
+          defaultParams: body.defaultParams,
+          defaultMode: body.defaultMode ?? "agent",
+        })
+        .returning();
+      await writeAudit(deps.db, {
+        userId: request.userId,
+        action: "agent_created",
+        payload: { agentId: id },
+      });
+      return reply.status(201).send(formatAgent(row!));
+    },
+  );
+
+  r.get(
+    "/v1/agents",
+    { preHandler: requireAuth },
+    async (request) => {
+      if (!request.userId) {
+        return { items: [] };
+      }
+      const rows = await deps.db.query.agents.findMany({
+        where: and(
+          eq(agents.userId, request.userId),
+          isNull(agents.archivedAt),
+        ),
+        orderBy: (a, { desc }) => [desc(a.createdAt)],
+      });
+      return { items: rows.map(formatAgent) };
+    },
+  );
+
+  r.get(
+    "/v1/agents/:id",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const { id } = request.params as { id: string };
+      const row = await deps.db.query.agents.findFirst({
+        where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
+      });
+      if (!row) {
+        return sendError(reply, 404, {
+          code: "not_found",
+          message: "Agent not found",
+          retryable: false,
+        });
+      }
+      return formatAgent(row);
+    },
+  );
+
+  r.post(
+    "/v1/agents/:id/archive",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const { id } = request.params as { id: string };
+      const row = await deps.db.query.agents.findFirst({
+        where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
+      });
+      if (!row) {
+        return sendError(reply, 404, {
+          code: "not_found",
+          message: "Agent not found",
+          retryable: false,
+        });
+      }
+      await deps.cursor.withUserKey(deps.db, request.userId, (apiKey) =>
+        deps.cursor.archiveAgent(apiKey, row.cursorAgentId),
+      );
+      await deps.db
+        .update(agents)
+        .set({ archivedAt: new Date() })
+        .where(eq(agents.id, id));
+      await writeAudit(deps.db, {
+        userId: request.userId,
+        action: "agent_archived",
+        payload: { agentId: id },
+      });
+      return reply.status(204).send();
+    },
+  );
+}
+
+function formatAgent(row: typeof agents.$inferSelect) {
+  return {
+    id: row.id,
+    title: row.title,
+    repoUrl: row.repoUrl,
+    baseBranch: row.baseBranch,
+    defaultModel: row.defaultModel,
+    defaultParams: row.defaultParams ?? [],
+    defaultMode: row.defaultMode,
+    cursorAgentId: row.cursorAgentId,
+    createdAt: row.createdAt.toISOString(),
+    archivedAt: row.archivedAt?.toISOString() ?? null,
+  };
+}

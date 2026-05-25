@@ -1,0 +1,17 @@
+{
+  "name": "cursimob",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:api": "pnpm --filter @cursimob/api dev",
+    "dev:worker": "pnpm --filter @cursimob/worker dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "gen": "pnpm --filter @cursimob/contracts gen"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

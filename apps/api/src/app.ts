@@ -1,0 +1,133 @@
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import jwt from "@fastify/jwt";
+import websocket from "@fastify/websocket";
+import {
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider,
+} from "fastify-type-provider-zod";
+import type { Redis as RedisClient } from "ioredis";
+import Redis from "ioredis";
+import { redactForLog } from "@cursimob/shared";
+import { loadConfig, type AppConfig } from "./config.js";
+import { createDb, type Database } from "./db/index.js";
+import { registerHealthRoutes } from "./modules/health/routes.js";
+import { registerAuthRoutes } from "./modules/auth/routes.js";
+import { registerKeysRoutes } from "./modules/keys/routes.js";
+import { registerMeRoutes } from "./modules/me/routes.js";
+import { registerAgentsRoutes } from "./modules/agents/routes.js";
+import { registerReposRoutes } from "./modules/repos/routes.js";
+import { registerChatRoutes } from "./modules/chat/routes.js";
+import { registerRunsRoutes } from "./modules/runs/routes.js";
+import { registerUsageRoutes } from "./modules/usage/routes.js";
+import { registerStreamRoutes } from "./modules/stream/routes.js";
+import { CursorService } from "./modules/cursor/service.js";
+import { CryptoService } from "./modules/keys/crypto.js";
+import { createRunQueue } from "./lib/queue.js";
+import { RunEventPublisher } from "./lib/run-events.js";
+
+export interface AppDeps {
+  config: AppConfig;
+  db: Database;
+  redis: RedisClient;
+  cursor: CursorService;
+  crypto: CryptoService;
+  runQueue: ReturnType<typeof createRunQueue>;
+  publisher: RunEventPublisher;
+}
+
+/** Builds the Fastify application with all plugins and routes. */
+export async function buildApp(deps?: Partial<AppDeps>) {
+  const config = deps?.config ?? loadConfig();
+  const db = deps?.db ?? createDb(config.DATABASE_URL);
+  const redis = deps?.redis ?? new Redis(config.REDIS_URL);
+  const crypto = deps?.crypto ?? new CryptoService(config.KEY_ENCRYPTION_KEY);
+  const cursor = deps?.cursor ?? new CursorService(crypto);
+  const runQueue = deps?.runQueue ?? createRunQueue(config.REDIS_URL);
+  const publisher = deps?.publisher ?? new RunEventPublisher(redis);
+
+  const app = Fastify({
+    logger: {
+      level: config.NODE_ENV === "production" ? "info" : "debug",
+      redact: {
+        paths: [
+          "req.headers.authorization",
+          "req.headers.cookie",
+          "body.password",
+          "body.cursorApiKey",
+          "body.refreshToken",
+        ],
+        censor: "[REDACTED]",
+      },
+      serializers: {
+        req(req) {
+          return redactForLog({
+            method: req.method,
+            url: req.url,
+            hostname: req.hostname,
+          }) as Record<string, unknown>;
+        },
+      },
+    },
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(helmet, { global: true });
+  await app.register(cors, {
+    origin: config.CORS_ORIGINS.split(",").map((o) => o.trim()),
+    credentials: true,
+  });
+  await app.register(rateLimit, {
+    max: 100,
+    timeWindow: "1 minute",
+  });
+  await app.register(jwt, { secret: config.JWT_SECRET });
+  await app.register(websocket);
+
+  const fullDeps = {
+    config,
+    db,
+    redis,
+    cursor,
+    crypto,
+    runQueue,
+    publisher,
+  };
+
+  app.decorate("deps", fullDeps);
+
+  await registerHealthRoutes(app, { db, redis });
+  await registerAuthRoutes(app, fullDeps);
+  await registerKeysRoutes(app, fullDeps);
+  await registerMeRoutes(app, fullDeps);
+  await registerAgentsRoutes(app, fullDeps);
+  await registerReposRoutes(app, fullDeps);
+  await registerChatRoutes(app, fullDeps);
+  await registerRunsRoutes(app, fullDeps);
+  await registerUsageRoutes(app, fullDeps);
+  await registerStreamRoutes(app, fullDeps);
+
+  app.setErrorHandler((error, _req, reply) => {
+    app.log.error(error);
+    const err = error as { statusCode?: number };
+    const statusCode = err.statusCode ?? 500;
+    reply.status(statusCode >= 400 ? statusCode : 500).send({
+      code: "internal_error",
+      message: "An unexpected error occurred",
+      retryable: false,
+    });
+  });
+
+  return app;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    deps: AppDeps;
+  }
+}
