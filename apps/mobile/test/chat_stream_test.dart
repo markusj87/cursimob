@@ -4,12 +4,14 @@ import 'package:cursimob/features/chat/domain/chat_run_content.dart';
 import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_message_list.dart';
-import 'package:cursimob/features/chat/presentation/chat_screen.dart';
+import 'package:cursimob/features/chat/presentation/chat_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('chat stream renders accumulating assistant text', (tester) async {
+  testWidgets('chat stream renders accumulating assistant text', (
+    tester,
+  ) async {
     final controller = _TestChatController();
     await tester.pumpWidget(
       MaterialApp(
@@ -107,11 +109,7 @@ class _TestChatController {
       },
       plan: (markdown) => state = state.copyWith(planMarkdown: markdown),
       pullRequest: (number, url, branch) {
-        state = state.copyWith(
-          prNumber: number,
-          prUrl: url,
-          prBranch: branch,
-        );
+        state = state.copyWith(prNumber: number, prUrl: url, prBranch: branch);
       },
       usage: (tokensIn, tokensOut, _, __) {
         state = state.copyWith(tokensIn: tokensIn, tokensOut: tokensOut);
