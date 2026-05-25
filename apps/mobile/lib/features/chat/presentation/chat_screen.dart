@@ -1,12 +1,11 @@
 import 'package:cursimob/app/connectivity_provider.dart';
 import 'package:cursimob/app/localization.dart';
-import 'package:cursimob/app/providers.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
-import 'package:cursimob/features/chat/presentation/chat_controller.dart';
+import 'package:cursimob/features/chat/presentation/chat_inline_banner.dart';
 import 'package:cursimob/features/chat/presentation/chat_message_list.dart';
-import 'package:cursimob/features/chat/presentation/chat_state.dart';
+import 'package:cursimob/features/chat/presentation/chat_providers.dart';
 import 'package:cursimob/features/chat/presentation/model_param_display.dart';
 import 'package:cursimob/features/chat/presentation/model_picker_sheet.dart';
 import 'package:cursimob/features/chat/presentation/status_badges.dart';
@@ -23,20 +22,6 @@ ModelItem? _modelForId(List<ModelItem> models, String? id) {
   }
   return null;
 }
-
-final chatControllerProvider =
-    StateNotifierProvider.family<ChatController, ChatState, String>((
-      ref,
-      agentId,
-    ) {
-      return ChatController(
-        agentId: agentId,
-        chatRepo: ref.watch(chatRepositoryProvider),
-        agentsRepo: ref.watch(agentsRepositoryProvider),
-        authRepo: ref.watch(authRepositoryProvider),
-        tokenStorage: ref.watch(tokenStorageProvider),
-      );
-    });
 
 class ChatScreen extends ConsumerWidget {
   const ChatScreen({super.key, required this.agentId});
@@ -124,17 +109,17 @@ class ChatScreen extends ConsumerWidget {
             ),
           ),
           if (!online)
-            _ChatInlineBanner(
+            ChatInlineBanner(
               leading: const Icon(Icons.cloud_off),
               content: Text(l10n.errorNetwork),
             ),
           if (state.status == 'busy')
-            _ChatInlineBanner(
+            ChatInlineBanner(
               leading: const Icon(Icons.hourglass_top),
               content: Text(l10n.agentBusy),
             ),
           if (state.streamReconnecting)
-            _ChatInlineBanner(
+            ChatInlineBanner(
               leading: const SizedBox(
                 width: 20,
                 height: 20,
@@ -143,7 +128,7 @@ class ChatScreen extends ConsumerWidget {
               content: Text(l10n.streamReconnecting),
             ),
           if (state.streamDisconnected)
-            _ChatInlineBanner(
+            ChatInlineBanner(
               leading: const Icon(Icons.wifi_off),
               content: Text(l10n.streamDisconnected),
               actions: [
@@ -154,7 +139,7 @@ class ChatScreen extends ConsumerWidget {
               ],
             ),
           if (state.errorMessage != null && !state.streamDisconnected)
-            _ChatInlineBanner(
+            ChatInlineBanner(
               leading: Icon(
                 Icons.error_outline_rounded,
                 color: Theme.of(context).colorScheme.error,
@@ -211,44 +196,6 @@ class ChatScreen extends ConsumerWidget {
             onStop: controller.stop,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ChatInlineBanner extends StatelessWidget {
-  const _ChatInlineBanner({
-    required this.leading,
-    required this.content,
-    this.actions = const [],
-  });
-
-  final Widget leading;
-  final Widget content;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Material(
-      color: theme.colorScheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppTokens.spacingLg,
-          AppTokens.spacingSm,
-          AppTokens.spacingMd,
-          AppTokens.spacingSm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            leading,
-            const SizedBox(width: AppTokens.spacingMd),
-            Expanded(child: content),
-            for (final action in actions) action,
-          ],
-        ),
       ),
     );
   }
