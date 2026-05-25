@@ -12,6 +12,10 @@
     "test": "vitest run",
     "lint": "eslint src"
   },
+  "dependencies": {
+    "@cursimob/contracts": "workspace:*",
+    "bullmq": "^5.53.0"
+  },
   "devDependencies": {
     "@types/node": "^22.15.21",
     "typescript": "^5.8.3",

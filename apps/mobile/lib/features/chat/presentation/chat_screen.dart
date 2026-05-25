@@ -65,9 +65,24 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   Future<void> _connectStream(String runId) async {
+    final replay = await _chatRepo.fetchEvents(
+      runId: runId,
+      afterSeq: state.lastSeq,
+    );
+    if (replay.isOk) {
+      for (final envelope in replay.valueOrNull!) {
+        state = state.copyWith(lastSeq: envelope.seq);
+        _applyEvent(envelope.event);
+      }
+    }
+
     final token = await _tokenStorage.readAccessToken();
     if (token == null) return;
-    _wsClient.connect(runId: runId, accessToken: token, afterSeq: state.lastSeq);
+    _wsClient.connect(
+      runId: runId,
+      accessToken: token,
+      afterSeq: state.lastSeq,
+    );
     await for (final frame in _wsClient.messages) {
       if (frame['type'] == '_closed') break;
       _handleFrame(frame);

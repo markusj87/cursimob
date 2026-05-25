@@ -9,6 +9,7 @@
   },
   "scripts": {
     "gen": "openapi-typescript openapi.yaml -o src/generated/api.ts",
+    "gen:check": "openapi-typescript openapi.yaml -o src/generated/api.ts && git diff --exit-code src/generated/api.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

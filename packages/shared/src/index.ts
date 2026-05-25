@@ -31,7 +31,6 @@ export function err<E extends AppError>(error: E): Result<never, E> {
   return { ok: false, error };
 }
 
-/** Keys and header names stripped from structured logs. */
 const REDACT_PATHS = [
   "authorization",
   "Authorization",
@@ -74,3 +73,7 @@ export function redactForLog(value: unknown): unknown {
   }
   return value;
 }
+
+export * from "./event-mapper.js";
+export * from "./crypto.js";
+export * from "./queue.js";

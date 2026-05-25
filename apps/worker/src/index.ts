@@ -1,11 +1,9 @@
 import { Worker } from "bullmq";
-import Redis from "ioredis";
-import { drizzle } from "drizzle-orm/node-postgres";
-import pg from "pg";
-import * as schema from "../../api/src/db/schema.js";
-import { RUNS_QUEUE, type StartRunJob } from "../../api/src/lib/queue.js";
-import { CryptoService } from "../../api/src/modules/keys/crypto.js";
-import { processRunJob } from "./run-processor.js";
+import { Redis } from "ioredis";
+import { createDb } from "@cursimob/db";
+import { CursorService } from "@cursimob/cursor";
+import { CryptoService, RUNS_QUEUE, type StartRunJob } from "@cursimob/shared";
+import { processRunJob, reconcileStaleRuns } from "./run-processor.js";
 
 const DATABASE_URL =
   process.env["DATABASE_URL"] ??
@@ -15,15 +13,21 @@ const KEY_ENCRYPTION_KEY =
   process.env["KEY_ENCRYPTION_KEY"] ?? "dev-master-key-32-bytes-minimum!!";
 
 async function main(): Promise<void> {
-  const pool = new pg.Pool({ connectionString: DATABASE_URL });
-  const db = drizzle(pool, { schema });
+  const db = createDb(DATABASE_URL);
   const redis = new Redis(REDIS_URL);
   const crypto = CryptoService.fromEnv(KEY_ENCRYPTION_KEY);
+  const cursor = new CursorService(crypto);
+
+  setInterval(() => {
+    void reconcileStaleRuns(db, cursor).catch((err: unknown) => {
+      console.error("Stale run reconciliation failed", err);
+    });
+  }, 5 * 60_000);
 
   const worker = new Worker<StartRunJob>(
     RUNS_QUEUE,
     async (job) => {
-      await processRunJob(db, redis, crypto, job.data);
+      await processRunJob(db, redis, crypto, cursor, job.data);
     },
     { connection: { url: REDIS_URL }, concurrency: 5 },
   );

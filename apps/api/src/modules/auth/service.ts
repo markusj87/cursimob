@@ -1,5 +1,5 @@
 import * as argon2 from "argon2";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { AppConfig } from "../../config.js";
 import type { Database } from "../../db/index.js";
 import { refreshTokens, users } from "../../db/schema.js";
@@ -103,16 +103,28 @@ export class AuthService {
 
   async rotateRefresh(input: {
     refreshToken: string;
+    ip?: string;
+    userAgent?: string;
   }): Promise<{ userId: string; email: string; newRefresh: string } | null> {
     const tokenHash = await hashToken(input.refreshToken);
     const existing = await this.db.query.refreshTokens.findFirst({
-      where: and(
-        eq(refreshTokens.tokenHash, tokenHash),
-        isNull(refreshTokens.revokedAt),
-        gt(refreshTokens.expiresAt, new Date()),
-      ),
+      where: eq(refreshTokens.tokenHash, tokenHash),
     });
     if (!existing) {
+      return null;
+    }
+    if (existing.revokedAt) {
+      await this.revokeAll(existing.userId);
+      await writeAudit(this.db, {
+        userId: existing.userId,
+        action: "refresh_token_reuse",
+        ip: input.ip,
+        userAgent: input.userAgent,
+        payload: { tokenId: existing.id },
+      });
+      return null;
+    }
+    if (existing.expiresAt <= new Date()) {
       return null;
     }
     const user = await this.db.query.users.findFirst({

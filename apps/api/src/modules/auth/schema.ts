@@ -59,6 +59,17 @@ export const startRunSchema = z
   })
   .strict();
 
+export const patchAgentSchema = z
+  .object({
+    title: z.string().min(1).max(100).optional(),
+    defaultModel: z.string().optional(),
+    defaultParams: z
+      .array(z.object({ id: z.string(), value: z.string() }).strict())
+      .optional(),
+    defaultMode: z.enum(["agent", "plan"]).optional(),
+  })
+  .strict();
+
 export const budgetSchema = z
   .object({
     tokenCeiling: z.number().int().min(1),

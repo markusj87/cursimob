@@ -1,5 +1,5 @@
-import 'package:cursimob/core/network/dio_client.dart';
-import 'package:cursimob/core/storage/token_storage.dart';
+import 'package:cursimob/app/network_providers.dart';
+import 'package:cursimob/app/session_providers.dart';
 import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/auth/domain/auth_models.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
@@ -10,14 +10,8 @@ import 'package:cursimob/features/usage/data/usage_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final tokenStorageProvider = Provider<TokenStorage>(
-  (ref) => TokenStorage(),
-);
-
-final dioClientProvider = Provider<DioClient>((ref) {
-  final storage = ref.watch(tokenStorageProvider);
-  return DioClient(tokenStorage: storage);
-});
+export 'network_providers.dart';
+export 'session_providers.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(
@@ -53,10 +47,12 @@ final themeModeProvider = StateProvider<ThemeMode>(
 );
 
 final authSessionProvider = FutureProvider<bool>((ref) async {
+  ref.watch(sessionEpochProvider);
   return ref.watch(authRepositoryProvider).hasSession();
 });
 
 final userProfileProvider = FutureProvider<UserProfile?>((ref) async {
+  ref.watch(sessionEpochProvider);
   final hasSession = await ref.watch(authSessionProvider.future);
   if (!hasSession) return null;
   final result = await ref.watch(authRepositoryProvider).me();

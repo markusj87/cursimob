@@ -3,7 +3,7 @@ import {
   buildTerminalEvents,
   mapInteractionUpdate,
   mapSdkMessage,
-} from "./event-mapper.js";
+} from "@cursimob/shared";
 import type { RunEvent } from "@cursimob/contracts";
 
 describe("event envelope mapping", () => {

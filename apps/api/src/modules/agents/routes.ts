@@ -5,7 +5,7 @@ import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
 import { agents } from "../../db/schema.js";
-import { createAgentSchema } from "../auth/schema.js";
+import { createAgentSchema, patchAgentSchema } from "../auth/schema.js";
 
 /** Cloud agent session management. */
 export async function registerAgentsRoutes(
@@ -120,6 +120,53 @@ export async function registerAgentsRoutes(
         });
       }
       return formatAgent(row);
+    },
+  );
+
+  r.patch(
+    "/v1/agents/:id",
+    {
+      preHandler: requireAuth,
+      schema: { body: patchAgentSchema },
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const { id } = request.params as { id: string };
+      const body = request.body;
+      const row = await deps.db.query.agents.findFirst({
+        where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
+      });
+      if (!row) {
+        return sendError(reply, 404, {
+          code: "not_found",
+          message: "Agent not found",
+          retryable: false,
+        });
+      }
+      const [updated] = await deps.db
+        .update(agents)
+        .set({
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.defaultModel !== undefined
+            ? { defaultModel: body.defaultModel }
+            : {}),
+          ...(body.defaultParams !== undefined
+            ? { defaultParams: body.defaultParams }
+            : {}),
+          ...(body.defaultMode !== undefined
+            ? { defaultMode: body.defaultMode }
+            : {}),
+        })
+        .where(eq(agents.id, id))
+        .returning();
+      await writeAudit(deps.db, {
+        userId: request.userId,
+        action: "agent_updated",
+        payload: { agentId: id },
+      });
+      return formatAgent(updated!);
     },
   );
 

@@ -15,7 +15,7 @@ dev:
 mobile:
     cd apps/mobile && flutter run
 
-# Generate OpenAPI types for TS and Dart
+# Generate OpenAPI TypeScript types from packages/contracts/openapi.yaml
 gen:
     pnpm gen
 

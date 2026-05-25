@@ -92,7 +92,11 @@ export async function registerAuthRoutes(
     "/v1/auth/refresh",
     { schema: { body: refreshSchema } },
     async (request, reply) => {
-      const rotated = await service.rotateRefresh(request.body);
+      const rotated = await service.rotateRefresh({
+        ...request.body,
+        ip: request.ip,
+        userAgent: request.headers["user-agent"],
+      });
       if (!rotated) {
         return sendError(reply, 401, {
           code: "unauthorized",

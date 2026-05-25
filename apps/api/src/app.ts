@@ -24,8 +24,8 @@ import { registerChatRoutes } from "./modules/chat/routes.js";
 import { registerRunsRoutes } from "./modules/runs/routes.js";
 import { registerUsageRoutes } from "./modules/usage/routes.js";
 import { registerStreamRoutes } from "./modules/stream/routes.js";
-import { CursorService } from "./modules/cursor/service.js";
-import { CryptoService } from "./modules/keys/crypto.js";
+import { CursorService } from "@cursimob/cursor";
+import { CryptoService } from "@cursimob/shared";
 import { createRunQueue } from "./lib/queue.js";
 import { RunEventPublisher } from "./lib/run-events.js";
 

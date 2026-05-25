@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
@@ -55,22 +55,19 @@ export async function registerUsageRoutes(
         return;
       }
       const body = request.body;
-      const [row] = await deps.db
-        .insert(budgets)
-        .values({
-          id: newId(),
-          userId: request.userId,
-          period: body.period,
-          tokenCeiling: body.tokenCeiling,
-          warnAtPct: body.warnAtPct ?? 80,
-        })
-        .returning();
+      const row = await upsertBudget(deps.db, {
+        userId: request.userId,
+        agentId: null,
+        period: body.period,
+        tokenCeiling: body.tokenCeiling,
+        warnAtPct: body.warnAtPct ?? 80,
+      });
       await writeAudit(deps.db, {
         userId: request.userId,
         action: "budget_changed",
         payload: { period: body.period },
       });
-      return formatBudget(row!);
+      return formatBudget(row);
     },
   );
 
@@ -96,23 +93,19 @@ export async function registerUsageRoutes(
         });
       }
       const body = request.body;
-      const [row] = await deps.db
-        .insert(budgets)
-        .values({
-          id: newId(),
-          userId: request.userId,
-          agentId: id,
-          period: "agent",
-          tokenCeiling: body.tokenCeiling,
-          warnAtPct: body.warnAtPct ?? 80,
-        })
-        .returning();
+      const row = await upsertBudget(deps.db, {
+        userId: request.userId,
+        agentId: id,
+        period: "agent",
+        tokenCeiling: body.tokenCeiling,
+        warnAtPct: body.warnAtPct ?? 80,
+      });
       await writeAudit(deps.db, {
         userId: request.userId,
         action: "budget_changed",
         payload: { agentId: id },
       });
-      return formatBudget(row!);
+      return formatBudget(row);
     },
   );
 }
@@ -160,4 +153,48 @@ function formatBudget(row: typeof budgets.$inferSelect) {
     period: row.period,
     warnAtPct: row.warnAtPct,
   };
+}
+
+async function upsertBudget(
+  deps: AppDeps["db"],
+  input: {
+    userId: string;
+    agentId: string | null;
+    period: string;
+    tokenCeiling: number;
+    warnAtPct: number;
+  },
+): Promise<typeof budgets.$inferSelect> {
+  const existing = await deps.query.budgets.findFirst({
+    where: and(
+      eq(budgets.userId, input.userId),
+      input.agentId
+        ? eq(budgets.agentId, input.agentId)
+        : isNull(budgets.agentId),
+      eq(budgets.period, input.period),
+    ),
+  });
+  if (existing) {
+    const [row] = await deps
+      .update(budgets)
+      .set({
+        tokenCeiling: input.tokenCeiling,
+        warnAtPct: input.warnAtPct,
+      })
+      .where(eq(budgets.id, existing.id))
+      .returning();
+    return row!;
+  }
+  const [row] = await deps
+    .insert(budgets)
+    .values({
+      id: newId(),
+      userId: input.userId,
+      agentId: input.agentId,
+      period: input.period,
+      tokenCeiling: input.tokenCeiling,
+      warnAtPct: input.warnAtPct,
+    })
+    .returning();
+  return row!;
 }
