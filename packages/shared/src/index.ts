@@ -78,3 +78,4 @@ export function redactForLog(value: unknown): unknown {
 export * from "./event-mapper.js";
 export * from "./crypto.js";
 export * from "./queue.js";
+export * from "./tls.js";

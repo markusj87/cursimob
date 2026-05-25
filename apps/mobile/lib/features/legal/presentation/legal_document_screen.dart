@@ -15,7 +15,7 @@ class LegalDocumentScreen extends StatelessWidget {
 
   String _assetPath(BuildContext context) {
     final locale = Localizations.localeOf(context).languageCode;
-    final lang = locale == 'sv' ? 'sv' : 'en';
+    final lang = locale == 'sv' ? 'sv' : 'en'; // Legal copy available in EN/SV only.
     final base = switch (kind) {
       LegalDocumentKind.terms => 'terms',
       LegalDocumentKind.privacy => 'privacy',

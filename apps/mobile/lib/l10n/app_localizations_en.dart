@@ -21,6 +21,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get localeSwedish => 'Svenska';
 
   @override
+  String get localeSpanish => 'Español';
+
+  @override
+  String get localeFrench => 'Français';
+
+  @override
+  String get localeGerman => 'Deutsch';
+
+  @override
   String get login => 'Log in';
 
   @override
@@ -318,6 +327,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Describe what you want the agent to do. It can read code, edit files and open PRs.';
 
   @override
+  String get scrollToBottom => 'Scroll to latest messages';
+
+  @override
   String get tokensIn => 'Tokens in';
 
   @override
@@ -354,6 +366,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get budgetSaved => 'Budget saved';
+
+  @override
+  String usagePeriodDays(int days) {
+    return 'Last $days days';
+  }
+
+  @override
+  String usagePeriodRange(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get usageTotalTokens => 'Total tokens';
+
+  @override
+  String get usageEstimatedCost => 'Estimated cost';
+
+  @override
+  String get usageNoCostData =>
+      'Cost data is not available for these runs yet.';
+
+  @override
+  String usageBudgetProgress(String used, String ceiling) {
+    return '$used / $ceiling tokens';
+  }
+
+  @override
+  String usageBudgetPercent(int percent) {
+    return '$percent% of daily budget';
+  }
+
+  @override
+  String get usageBudgetUnset =>
+      'Set a daily token ceiling to track usage in this app.';
+
+  @override
+  String get usageRecentRuns => 'Recent runs';
+
+  @override
+  String get usageNoRuns => 'No runs in this period yet.';
+
+  @override
+  String usageRunTokens(String input, String output) {
+    return '$input in · $output out';
+  }
+
+  @override
+  String usageRunCost(String cost) {
+    return '$cost';
+  }
+
+  @override
+  String get cursorPlanManage => 'Manage plan & on-demand';
+
+  @override
+  String get cursorPlanManageSubtitle =>
+      'Open Cursor settings for billing and plan usage';
+
+  @override
+  String get cursorAccountSection => 'Cursor account';
 
   @override
   String get keysSettings => 'API key';

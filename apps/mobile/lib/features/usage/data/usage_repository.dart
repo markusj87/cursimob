@@ -2,34 +2,121 @@ import 'package:cursimob/core/network/dio_client.dart';
 import 'package:cursimob/core/result/app_error.dart';
 import 'package:cursimob/core/result/result.dart';
 
-class UsageSummary {
-  const UsageSummary({
-    required this.totalTokensIn,
-    required this.totalTokensOut,
-    required this.runCount,
-    this.periodStart,
-    this.periodEnd,
+class UsageRunSummary {
+  const UsageRunSummary({
+    required this.id,
+    required this.createdAt,
+    required this.status,
+    required this.tokensIn,
+    required this.tokensOut,
+    required this.totalTokens,
+    required this.promptPreview,
+    this.costUsd,
   });
 
-  factory UsageSummary.fromJson(Map<String, dynamic> json) {
-    return UsageSummary(
-      totalTokensIn: json['totalTokensIn'] as int,
-      totalTokensOut: json['totalTokensOut'] as int,
-      runCount: json['runCount'] as int,
+  factory UsageRunSummary.fromJson(Map<String, dynamic> json) {
+    return UsageRunSummary(
+      id: json['id'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      status: json['status'] as String,
+      tokensIn: json['tokensIn'] as int,
+      tokensOut: json['tokensOut'] as int,
+      totalTokens: json['totalTokens'] as int,
+      costUsd: (json['costUsd'] as num?)?.toDouble(),
+      promptPreview: json['promptPreview'] as String? ?? '',
+    );
+  }
+
+  final String id;
+  final DateTime createdAt;
+  final String status;
+  final int tokensIn;
+  final int tokensOut;
+  final int totalTokens;
+  final double? costUsd;
+  final String promptPreview;
+}
+
+class UsageBudgetStatus {
+  const UsageBudgetStatus({
+    required this.id,
+    required this.tokenCeiling,
+    required this.period,
+    required this.warnAtPct,
+    required this.tokensUsed,
+    required this.percentUsed,
+    this.agentId,
+  });
+
+  factory UsageBudgetStatus.fromJson(Map<String, dynamic> json) {
+    return UsageBudgetStatus(
+      id: json['id'] as String,
+      agentId: json['agentId'] as String?,
+      tokenCeiling: json['tokenCeiling'] as int,
+      period: json['period'] as String,
+      warnAtPct: json['warnAtPct'] as int,
+      tokensUsed: json['tokensUsed'] as int,
+      percentUsed: json['percentUsed'] as int,
+    );
+  }
+
+  final String id;
+  final String? agentId;
+  final int tokenCeiling;
+  final String period;
+  final int warnAtPct;
+  final int tokensUsed;
+  final int percentUsed;
+}
+
+class UsageDashboard {
+  const UsageDashboard({
+    required this.periodDays,
+    required this.totalTokensIn,
+    required this.totalTokensOut,
+    required this.totalTokens,
+    required this.runCount,
+    required this.recentRuns,
+    this.periodStart,
+    this.periodEnd,
+    this.totalCostUsd,
+    this.budget,
+  });
+
+  factory UsageDashboard.fromJson(Map<String, dynamic> json) {
+    return UsageDashboard(
+      periodDays: json['periodDays'] as int? ?? 30,
       periodStart: json['periodStart'] != null
           ? DateTime.tryParse(json['periodStart'] as String)
           : null,
       periodEnd: json['periodEnd'] != null
           ? DateTime.tryParse(json['periodEnd'] as String)
           : null,
+      totalTokensIn: json['totalTokensIn'] as int,
+      totalTokensOut: json['totalTokensOut'] as int,
+      totalTokens: json['totalTokens'] as int? ??
+          (json['totalTokensIn'] as int) + (json['totalTokensOut'] as int),
+      totalCostUsd: (json['totalCostUsd'] as num?)?.toDouble(),
+      runCount: json['runCount'] as int,
+      budget: json['budget'] != null
+          ? UsageBudgetStatus.fromJson(json['budget'] as Map<String, dynamic>)
+          : null,
+      recentRuns: (json['recentRuns'] as List<dynamic>? ?? const [])
+          .map((item) => UsageRunSummary.fromJson(item as Map<String, dynamic>))
+          .toList(),
     );
   }
 
-  final int totalTokensIn;
-  final int totalTokensOut;
-  final int runCount;
+  final int periodDays;
   final DateTime? periodStart;
   final DateTime? periodEnd;
+  final int totalTokensIn;
+  final int totalTokensOut;
+  final int totalTokens;
+  final double? totalCostUsd;
+  final int runCount;
+  final UsageBudgetStatus? budget;
+  final List<UsageRunSummary> recentRuns;
 }
 
 class Budget {
@@ -63,11 +150,11 @@ class UsageRepository {
 
   final DioClient _client;
 
-  Future<Result<UsageSummary>> getMyUsage() async {
+  Future<Result<UsageDashboard>> getMyUsage() async {
     try {
       final usage = await _client.getJson(
         '/me/usage',
-        parser: UsageSummary.fromJson,
+        parser: UsageDashboard.fromJson,
       );
       return ok(usage);
     } on AppError catch (e) {

@@ -102,7 +102,6 @@ export const runs = pgTable(
     params: jsonb("params").$type<Array<{ id: string; value: string }>>(),
     mode: text("mode").notNull().default("agent"),
     runInput: jsonb("run_input").$type<{
-      images?: Array<{ data: string; mimeType: string }>;
       skills?: Record<string, { description: string; prompt: string }>;
     }>(),
     prompt: text("prompt").notNull(),

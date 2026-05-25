@@ -1,11 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, eq, gte, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
 import { agents, budgets, runs } from "../../db/schema.js";
 import { budgetSchema } from "../auth/schema.js";
+
+const USAGE_PERIOD_DAYS = 30;
+const RECENT_RUNS_LIMIT = 10;
 
 /** Usage aggregates and soft budget configuration. */
 export async function registerUsageRoutes(
@@ -21,7 +24,7 @@ export async function registerUsageRoutes(
       if (!request.userId) {
         return;
       }
-      return aggregateUsage(deps, request.userId);
+      return buildUsageDashboard(deps, request.userId);
     },
   );
 
@@ -43,7 +46,27 @@ export async function registerUsageRoutes(
           retryable: false,
         });
       }
-      return aggregateUsage(deps, request.userId, id);
+      return buildUsageDashboard(deps, request.userId, id);
+    },
+  );
+
+  r.get(
+    "/v1/me/budget",
+    { preHandler: requireAuth },
+    async (request, _reply) => {
+      if (!request.userId) {
+        return { budget: null };
+      }
+      const period =
+        (request.query as { period?: string }).period?.trim() || "daily";
+      const row = await deps.db.query.budgets.findFirst({
+        where: and(
+          eq(budgets.userId, request.userId),
+          isNull(budgets.agentId),
+          eq(budgets.period, period),
+        ),
+      });
+      return { budget: row ? formatBudget(row) : null };
     },
   );
 
@@ -110,39 +133,138 @@ export async function registerUsageRoutes(
   );
 }
 
-async function aggregateUsage(
+async function buildUsageDashboard(
   deps: AppDeps,
   userId: string,
   agentId?: string,
 ) {
-  const since = new Date();
-  since.setDate(since.getDate() - 30);
+  const periodEnd = new Date();
+  const periodStart = new Date();
+  periodStart.setDate(periodStart.getDate() - USAGE_PERIOD_DAYS);
+
   const conditions = [
     eq(runs.userId, userId),
-    gte(runs.createdAt, since),
+    gte(runs.createdAt, periodStart),
   ];
   if (agentId) {
     conditions.push(eq(runs.agentId, agentId));
   }
+
   const rows = await deps.db.query.runs.findMany({
     where: and(...conditions),
+    orderBy: [desc(runs.createdAt)],
   });
+
   let totalIn = 0;
   let totalOut = 0;
+  let totalCostUsd = 0;
+  let hasCost = false;
+
   for (const row of rows) {
     const usage = row.usage as Record<string, number> | null;
     if (usage) {
       totalIn += usage["inputTokens"] ?? usage["tokensIn"] ?? 0;
       totalOut += usage["outputTokens"] ?? usage["tokensOut"] ?? 0;
     }
+    if (row.costUsd != null) {
+      hasCost = true;
+      totalCostUsd += Number(row.costUsd);
+    }
   }
+
+  const budgetRow = await deps.db.query.budgets.findFirst({
+    where: and(
+      eq(budgets.userId, userId),
+      agentId ? eq(budgets.agentId, agentId) : isNull(budgets.agentId),
+      eq(budgets.period, "daily"),
+    ),
+  });
+
+  const budgetTokensUsed = budgetRow
+    ? sumTokensForBudgetWindow(rows, budgetRow.period)
+    : 0;
+
+  const recentRuns = rows.slice(0, RECENT_RUNS_LIMIT).map((row) => {
+    const usage = row.usage as Record<string, number> | null;
+    const tokensIn = usage?.["inputTokens"] ?? usage?.["tokensIn"] ?? 0;
+    const tokensOut = usage?.["outputTokens"] ?? usage?.["tokensOut"] ?? 0;
+    return {
+      id: row.id,
+      createdAt: row.createdAt.toISOString(),
+      status: row.status,
+      tokensIn,
+      tokensOut,
+      totalTokens: tokensIn + tokensOut,
+      costUsd: row.costUsd != null ? Number(row.costUsd) : null,
+      promptPreview: truncatePrompt(row.prompt),
+    };
+  });
+
   return {
+    periodDays: USAGE_PERIOD_DAYS,
+    periodStart: periodStart.toISOString(),
+    periodEnd: periodEnd.toISOString(),
     totalTokensIn: totalIn,
     totalTokensOut: totalOut,
+    totalTokens: totalIn + totalOut,
+    totalCostUsd: hasCost ? roundUsd(totalCostUsd) : null,
     runCount: rows.length,
-    periodStart: since.toISOString(),
-    periodEnd: new Date().toISOString(),
+    budget: budgetRow
+      ? {
+          ...formatBudget(budgetRow),
+          tokensUsed: budgetTokensUsed,
+          percentUsed: Math.min(
+            100,
+            Math.round((budgetTokensUsed / budgetRow.tokenCeiling) * 100),
+          ),
+        }
+      : null,
+    recentRuns,
   };
+}
+
+function sumTokensForBudgetWindow(
+  rows: Array<{
+    usage: unknown;
+    finishedAt: Date | null;
+    createdAt: Date;
+  }>,
+  period: string,
+): number {
+  const cutoff = new Date();
+  if (period === "daily") {
+    cutoff.setDate(cutoff.getDate() - 1);
+  } else {
+    cutoff.setDate(cutoff.getDate() - USAGE_PERIOD_DAYS);
+  }
+
+  let total = 0;
+  for (const row of rows) {
+    const anchor = row.finishedAt ?? row.createdAt;
+    if (anchor < cutoff) {
+      continue;
+    }
+    const usage = row.usage as Record<string, number> | null;
+    if (!usage) {
+      continue;
+    }
+    total +=
+      (usage["inputTokens"] ?? usage["tokensIn"] ?? 0) +
+      (usage["outputTokens"] ?? usage["tokensOut"] ?? 0);
+  }
+  return total;
+}
+
+function truncatePrompt(prompt: string): string {
+  const trimmed = prompt.trim().replace(/\s+/g, " ");
+  if (trimmed.length <= 72) {
+    return trimmed;
+  }
+  return `${trimmed.slice(0, 69)}…`;
+}
+
+function roundUsd(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 function formatBudget(row: typeof budgets.$inferSelect) {

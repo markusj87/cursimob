@@ -20,7 +20,7 @@ class CursimobApp extends ConsumerWidget {
         final localeCode = profile.locale;
         final currentLocale = ref.read(localeProvider);
         if (currentLocale == null &&
-            (localeCode == 'en' || localeCode == 'sv')) {
+            AppLocalization.isSupported(localeCode)) {
           await ref.read(localeProvider.notifier).set(Locale(localeCode));
         }
       });

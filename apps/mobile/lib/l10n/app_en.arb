@@ -6,6 +6,9 @@
   "@localeSwitch": { "description": "Locale switch label" },
   "localeEnglish": "English",
   "localeSwedish": "Svenska",
+  "localeSpanish": "Español",
+  "localeFrench": "Français",
+  "localeGerman": "Deutsch",
   "login": "Log in",
   "register": "Register",
   "email": "Email",
@@ -128,6 +131,7 @@
   },
   "chatEmptyTitle": "Ask anything",
   "chatEmptyBody": "Describe what you want the agent to do. It can read code, edit files and open PRs.",
+  "scrollToBottom": "Scroll to latest messages",
   "tokensIn": "Tokens in",
   "tokensOut": "Tokens out",
   "runCount": "Runs",
@@ -140,6 +144,48 @@
   "streamDisconnected": "Connection lost. Tap retry to resume.",
   "streamReconnecting": "Reconnecting…",
   "budgetSaved": "Budget saved",
+  "usagePeriodDays": "Last {days} days",
+  "@usagePeriodDays": {
+    "placeholders": { "days": { "type": "int" } }
+  },
+  "usagePeriodRange": "{start} – {end}",
+  "@usagePeriodRange": {
+    "placeholders": {
+      "start": { "type": "String" },
+      "end": { "type": "String" }
+    }
+  },
+  "usageTotalTokens": "Total tokens",
+  "usageEstimatedCost": "Estimated cost",
+  "usageNoCostData": "Cost data is not available for these runs yet.",
+  "usageBudgetProgress": "{used} / {ceiling} tokens",
+  "@usageBudgetProgress": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "ceiling": { "type": "String" }
+    }
+  },
+  "usageBudgetPercent": "{percent}% of daily budget",
+  "@usageBudgetPercent": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "usageBudgetUnset": "Set a daily token ceiling to track usage in this app.",
+  "usageRecentRuns": "Recent runs",
+  "usageNoRuns": "No runs in this period yet.",
+  "usageRunTokens": "{input} in · {output} out",
+  "@usageRunTokens": {
+    "placeholders": {
+      "input": { "type": "String" },
+      "output": { "type": "String" }
+    }
+  },
+  "usageRunCost": "{cost}",
+  "@usageRunCost": {
+    "placeholders": { "cost": { "type": "String" } }
+  },
+  "cursorPlanManage": "Manage plan & on-demand",
+  "cursorPlanManageSubtitle": "Open Cursor settings for billing and plan usage",
+  "cursorAccountSection": "Cursor account",
   "keysSettings": "API key",
   "learnMore": "Learn more",
   "settings": "Settings",

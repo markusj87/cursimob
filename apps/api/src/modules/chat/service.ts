@@ -62,7 +62,15 @@ export class ChatService {
     }
 
     const runId = newId();
-    const job: StartRunJob = { runId };
+    const images = input.runInput?.images;
+    const persistedRunInput =
+      input.runInput?.skills && Object.keys(input.runInput.skills).length > 0
+        ? { skills: input.runInput.skills }
+        : undefined;
+    const job: StartRunJob = {
+      runId,
+      ...(images && images.length > 0 ? { images } : {}),
+    };
 
     try {
       await this.deps.db.transaction(async (tx) => {
@@ -86,7 +94,7 @@ export class ChatService {
           model: input.model ?? agent.defaultModel,
           params: input.params ?? agent.defaultParams ?? undefined,
           mode: input.mode ?? agent.defaultMode,
-          runInput: input.runInput,
+          runInput: persistedRunInput,
         });
         await tx.insert(messages).values({
           id: newId(),

@@ -21,6 +21,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get localeSwedish => 'Svenska';
 
   @override
+  String get localeSpanish => 'Español';
+
+  @override
+  String get localeFrench => 'Français';
+
+  @override
+  String get localeGerman => 'Deutsch';
+
+  @override
   String get login => 'Logga in';
 
   @override
@@ -318,6 +327,9 @@ class AppLocalizationsSv extends AppLocalizations {
       'Beskriv vad du vill att agenten ska göra. Den läser kod, redigerar filer och öppnar PR:er.';
 
   @override
+  String get scrollToBottom => 'Scrolla till senaste meddelanden';
+
+  @override
   String get tokensIn => 'Tokens in';
 
   @override
@@ -354,6 +366,65 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get budgetSaved => 'Budget sparad';
+
+  @override
+  String usagePeriodDays(int days) {
+    return 'Senaste $days dagarna';
+  }
+
+  @override
+  String usagePeriodRange(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get usageTotalTokens => 'Totalt tokens';
+
+  @override
+  String get usageEstimatedCost => 'Uppskattad kostnad';
+
+  @override
+  String get usageNoCostData => 'Kostnadsdata saknas ännu för dessa körningar.';
+
+  @override
+  String usageBudgetProgress(String used, String ceiling) {
+    return '$used / $ceiling tokens';
+  }
+
+  @override
+  String usageBudgetPercent(int percent) {
+    return '$percent% av daglig budget';
+  }
+
+  @override
+  String get usageBudgetUnset =>
+      'Sätt ett dagligt token-tak för att följa användning i appen.';
+
+  @override
+  String get usageRecentRuns => 'Senaste körningar';
+
+  @override
+  String get usageNoRuns => 'Inga körningar i den här perioden ännu.';
+
+  @override
+  String usageRunTokens(String input, String output) {
+    return '$input in · $output ut';
+  }
+
+  @override
+  String usageRunCost(String cost) {
+    return '$cost';
+  }
+
+  @override
+  String get cursorPlanManage => 'Hantera plan & on-demand';
+
+  @override
+  String get cursorPlanManageSubtitle =>
+      'Öppna Cursor-inställningar för fakturering och plananvändning';
+
+  @override
+  String get cursorAccountSection => 'Cursor-konto';
 
   @override
   String get keysSettings => 'API-nyckel';

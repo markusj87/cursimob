@@ -30,7 +30,9 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://cursimob:cursimob@postgres:5432/cursimob
+      DATABASE_SSL: "false"
       REDIS_URL: redis://redis:6379
+      REDIS_TLS: "false"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
       KEY_ENCRYPTION_KEY: ${KEY_ENCRYPTION_KEY:?KEY_ENCRYPTION_KEY required}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:*}
@@ -54,7 +56,9 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://cursimob:cursimob@postgres:5432/cursimob
+      DATABASE_SSL: "false"
       REDIS_URL: redis://redis:6379
+      REDIS_TLS: "false"
       KEY_ENCRYPTION_KEY: ${KEY_ENCRYPTION_KEY:?KEY_ENCRYPTION_KEY required}
     depends_on:
       postgres:

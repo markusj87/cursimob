@@ -11,7 +11,7 @@ export const registerSchema = z
   .object({
     email: z.string().email().max(MAX_EMAIL_LENGTH),
     password: z.string().min(8).max(MAX_PASSWORD_LENGTH),
-    locale: z.enum(["en", "sv"]).optional(),
+    locale: z.enum(["en", "sv", "es", "fr", "de"]).optional(),
   })
   .strict();
 
@@ -36,7 +36,7 @@ export const putKeySchema = z
 
 export const patchMeSchema = z
   .object({
-    locale: z.enum(["en", "sv"]).optional(),
+    locale: z.enum(["en", "sv", "es", "fr", "de"]).optional(),
     theme: z.enum(["dark", "light"]).optional(),
     onboardingStep: z.number().int().min(0).max(4).optional(),
   })

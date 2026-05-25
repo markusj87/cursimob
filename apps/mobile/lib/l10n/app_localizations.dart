@@ -5,7 +5,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_de.dart';
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
 import 'app_localizations_sv.dart';
 
 // ignore_for_file: type=lint
@@ -94,7 +97,10 @@ abstract class AppLocalizations {
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
     Locale('en'),
+    Locale('es'),
+    Locale('fr'),
     Locale('sv'),
   ];
 
@@ -121,6 +127,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Svenska'**
   String get localeSwedish;
+
+  /// No description provided for @localeSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Español'**
+  String get localeSpanish;
+
+  /// No description provided for @localeFrench.
+  ///
+  /// In en, this message translates to:
+  /// **'Français'**
+  String get localeFrench;
+
+  /// No description provided for @localeGerman.
+  ///
+  /// In en, this message translates to:
+  /// **'Deutsch'**
+  String get localeGerman;
 
   /// No description provided for @login.
   ///
@@ -680,6 +704,12 @@ abstract class AppLocalizations {
   /// **'Describe what you want the agent to do. It can read code, edit files and open PRs.'**
   String get chatEmptyBody;
 
+  /// No description provided for @scrollToBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll to latest messages'**
+  String get scrollToBottom;
+
   /// No description provided for @tokensIn.
   ///
   /// In en, this message translates to:
@@ -751,6 +781,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Budget saved'**
   String get budgetSaved;
+
+  /// No description provided for @usagePeriodDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days'**
+  String usagePeriodDays(int days);
+
+  /// No description provided for @usagePeriodRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String usagePeriodRange(String start, String end);
+
+  /// No description provided for @usageTotalTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Total tokens'**
+  String get usageTotalTokens;
+
+  /// No description provided for @usageEstimatedCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated cost'**
+  String get usageEstimatedCost;
+
+  /// No description provided for @usageNoCostData.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost data is not available for these runs yet.'**
+  String get usageNoCostData;
+
+  /// No description provided for @usageBudgetProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {ceiling} tokens'**
+  String usageBudgetProgress(String used, String ceiling);
+
+  /// No description provided for @usageBudgetPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of daily budget'**
+  String usageBudgetPercent(int percent);
+
+  /// No description provided for @usageBudgetUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a daily token ceiling to track usage in this app.'**
+  String get usageBudgetUnset;
+
+  /// No description provided for @usageRecentRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent runs'**
+  String get usageRecentRuns;
+
+  /// No description provided for @usageNoRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'No runs in this period yet.'**
+  String get usageNoRuns;
+
+  /// No description provided for @usageRunTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'{input} in · {output} out'**
+  String usageRunTokens(String input, String output);
+
+  /// No description provided for @usageRunCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{cost}'**
+  String usageRunCost(String cost);
+
+  /// No description provided for @cursorPlanManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage plan & on-demand'**
+  String get cursorPlanManage;
+
+  /// No description provided for @cursorPlanManageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Cursor settings for billing and plan usage'**
+  String get cursorPlanManageSubtitle;
+
+  /// No description provided for @cursorAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor account'**
+  String get cursorAccountSection;
 
   /// No description provided for @keysSettings.
   ///
@@ -992,7 +1112,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'sv'].contains(locale.languageCode);
+      <String>['de', 'en', 'es', 'fr', 'sv'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1001,8 +1121,14 @@ class _AppLocalizationsDelegate
 AppLocalizations lookupAppLocalizations(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'de':
+      return AppLocalizationsDe();
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
     case 'sv':
       return AppLocalizationsSv();
   }

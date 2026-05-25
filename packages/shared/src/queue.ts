@@ -1,16 +1,26 @@
 import { Queue } from "bullmq";
+import type { ConnectionOptions } from "node:tls";
 
 export const RUNS_QUEUE = "runs";
 
-/** Minimal job payload — worker loads run details from Postgres. */
+export interface RunImagePayload {
+  data: string;
+  mimeType: string;
+}
+
+/** Job payload — run metadata from Postgres; images stay ephemeral in the queue. */
 export interface StartRunJob {
   runId: string;
+  images?: RunImagePayload[];
 }
 
 /** BullMQ queue for run orchestration. */
-export function createRunQueue(redisUrl: string): Queue<StartRunJob> {
+export function createRunQueue(
+  redisUrl: string,
+  tls?: ConnectionOptions,
+): Queue<StartRunJob> {
   return new Queue<StartRunJob>(RUNS_QUEUE, {
-    connection: { url: redisUrl },
+    connection: tls ? { url: redisUrl, tls } : { url: redisUrl },
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: "exponential", delay: 2000 },

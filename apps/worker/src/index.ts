@@ -7,9 +7,11 @@ import { CursorService } from "@cursimob/cursor";
 import {
   CryptoService,
   RUNS_QUEUE,
+  postgresSslOption,
+  redisTlsOption,
   type StartRunJob,
 } from "@cursimob/shared";
-import { loadWorkerConfig } from "./config.js";
+import { loadWorkerConfig, toTlsEnv } from "./config.js";
 import { log } from "./logger.js";
 import {
   processRunJob,
@@ -19,8 +21,15 @@ import {
 
 async function main(): Promise<void> {
   const config = loadWorkerConfig();
-  const db = createDb(config.DATABASE_URL);
-  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+  const tlsEnv = toTlsEnv(config);
+  const db = createDb(config.DATABASE_URL, {
+    ssl: postgresSslOption(tlsEnv),
+  });
+  const redisTls = redisTlsOption(tlsEnv);
+  const redis = new Redis(config.REDIS_URL, {
+    maxRetriesPerRequest: null,
+    ...(redisTls ? { tls: redisTls } : {}),
+  });
   redis.on("error", (err: Error) => {
     log("warn", "Redis connection error", { error: err.message });
   });
@@ -56,7 +65,9 @@ async function main(): Promise<void> {
       await processRunJob(db, redis, crypto, cursor, job.data);
     },
     {
-      connection: { url: config.REDIS_URL },
+      connection: redisTls
+        ? { url: config.REDIS_URL, tls: redisTls }
+        : { url: config.REDIS_URL },
       concurrency: config.WORKER_CONCURRENCY,
     },
   );

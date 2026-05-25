@@ -154,7 +154,7 @@ class SettingsScreen extends ConsumerWidget {
 
   String _localeLabel(AppLocalizations l10n, Locale? locale) {
     final code = locale?.languageCode ?? 'en';
-    return code == 'sv' ? l10n.localeSwedish : l10n.localeEnglish;
+    return AppLocalization.labelFor(l10n, code);
   }
 
   Future<void> _showThemePicker(
@@ -209,23 +209,25 @@ class SettingsScreen extends ConsumerWidget {
         return _OptionPickerSheet<String>(
           title: l10n.settingsLanguage,
           options: [
-            _OptionEntry(
-              value: 'en',
-              label: l10n.localeEnglish,
-              icon: Icons.language_rounded,
-            ),
-            _OptionEntry(
-              value: 'sv',
-              label: l10n.localeSwedish,
-              icon: Icons.translate_rounded,
-            ),
+            for (final localeCode in AppLocalization.supportedLocaleCodes)
+              _OptionEntry(
+                value: localeCode,
+                label: AppLocalization.labelFor(l10n, localeCode),
+                icon: Icons.language_rounded,
+              ),
           ],
           selected: code,
         );
       },
     );
-    if (selected != null) {
-      await ref.read(localeProvider.notifier).set(Locale(selected));
+    if (selected == null || selected == code) {
+      return;
+    }
+    await ref.read(localeProvider.notifier).set(Locale(selected));
+    final hasSession = await ref.read(authSessionProvider.future);
+    if (hasSession) {
+      await ref.read(authRepositoryProvider).patchMe({'locale': selected});
+      ref.invalidate(userProfileProvider);
     }
   }
 
@@ -238,53 +240,19 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
     final l10n = context.l10n;
-    final passwordController = TextEditingController();
-    final confirmed = await showDialog<bool>(
+    final result = await showDialog<DeleteAccountDialogResult>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(l10n.settingsDeleteAccountConfirmTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.settingsDeleteAccountConfirmBody),
-              const SizedBox(height: AppTokens.spacingLg),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: l10n.settingsDeleteAccountPasswordHint,
-                ),
-                autofocus: true,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(l10n.settingsDeleteAccountConfirmAction),
-            ),
-          ],
-        );
-      },
+      builder: (dialogContext) => _DeleteAccountDialog(l10n: l10n),
     );
-    final password = passwordController.text;
-    passwordController.dispose();
-    if (confirmed != true || password.isEmpty || !context.mounted) return;
+    if (result == null || !result.confirmed || !context.mounted) {
+      return;
+    }
 
-    final result = await ref
+    final deleteResult = await ref
         .read(authRepositoryProvider)
-        .deleteAccount(password: password);
+        .deleteAccount(password: result.password);
     if (!context.mounted) return;
-    if (result.isOk) {
+    if (deleteResult.isOk) {
       ref.invalidate(authSessionProvider);
       ref.invalidate(userProfileProvider);
       context.go('/login');
@@ -292,6 +260,86 @@ class SettingsScreen extends ConsumerWidget {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(l10n.settingsDeleteAccountFailed)),
+    );
+  }
+}
+
+class DeleteAccountDialogResult {
+  const DeleteAccountDialogResult({
+    required this.confirmed,
+    required this.password,
+  });
+
+  final bool confirmed;
+  final String password;
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _close({required bool confirmed}) {
+    Navigator.of(context).pop(
+      DeleteAccountDialogResult(
+        confirmed: confirmed,
+        password: confirmed ? _passwordController.text : '',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.settingsDeleteAccountConfirmTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.settingsDeleteAccountConfirmBody),
+          const SizedBox(height: AppTokens.spacingLg),
+          TextField(
+            controller: _passwordController,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: l10n.settingsDeleteAccountPasswordHint,
+            ),
+            autofocus: true,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => _close(confirmed: false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: () {
+            if (_passwordController.text.isEmpty) {
+              return;
+            }
+            _close(confirmed: true);
+          },
+          child: Text(l10n.settingsDeleteAccountConfirmAction),
+        ),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const DEV_JWT_SECRET = "dev-jwt-secret-change-me-in-production-32chars";
 const DEV_KEY_ENCRYPTION_KEY = "dev-master-key-32-bytes-minimum!";
+const tlsModeSchema = z.enum(["true", "false", "auto"]).default("auto");
 
 /** Validates environment once at startup; fails fast on missing vars. */
 const configSchema = z
@@ -14,7 +15,19 @@ const configSchema = z
     DATABASE_URL: z
       .string()
       .default("postgresql://cursimob:cursimob@localhost:5432/cursimob"),
+    DATABASE_SSL: tlsModeSchema,
+    DATABASE_SSL_REJECT_UNAUTHORIZED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    DATABASE_SSL_CA: z.string().optional(),
     REDIS_URL: z.string().default("redis://localhost:6379"),
+    REDIS_TLS: tlsModeSchema,
+    REDIS_TLS_REJECT_UNAUTHORIZED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    REDIS_TLS_CA: z.string().optional(),
     JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),
     JWT_ACCESS_TTL_SECONDS: z.coerce.number().default(600),
     JWT_REFRESH_TTL_DAYS: z.coerce.number().default(30),
@@ -56,4 +69,19 @@ export function loadConfig(): AppConfig {
     cached = configSchema.parse(process.env);
   }
   return cached;
+}
+
+/** Maps API config env vars to shared TLS resolution input. */
+export function toTlsEnv(config: AppConfig) {
+  return {
+    nodeEnv: config.NODE_ENV,
+    databaseUrl: config.DATABASE_URL,
+    databaseSsl: config.DATABASE_SSL,
+    databaseSslRejectUnauthorized: config.DATABASE_SSL_REJECT_UNAUTHORIZED,
+    databaseSslCa: config.DATABASE_SSL_CA,
+    redisUrl: config.REDIS_URL,
+    redisTls: config.REDIS_TLS,
+    redisTlsRejectUnauthorized: config.REDIS_TLS_REJECT_UNAUTHORIZED,
+    redisTlsCa: config.REDIS_TLS_CA,
+  };
 }

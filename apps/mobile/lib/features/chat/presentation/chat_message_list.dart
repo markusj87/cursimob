@@ -8,7 +8,7 @@ import 'package:cursimob/features/chat/presentation/chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
-class ChatMessageList extends StatelessWidget {
+class ChatMessageList extends StatefulWidget {
   const ChatMessageList({
     super.key,
     this.turns = const [],
@@ -31,13 +31,93 @@ class ChatMessageList extends StatelessWidget {
   final bool activityExpanded;
 
   @override
-  Widget build(BuildContext context) {
-    final hasCurrent = (userPrompt != null && userPrompt!.isNotEmpty) ||
-        assistantText.isNotEmpty ||
-        toolCalls.isNotEmpty ||
-        thinkingText.isNotEmpty;
+  State<ChatMessageList> createState() => _ChatMessageListState();
+}
 
-    if (turns.isEmpty && !hasCurrent) {
+class _ChatMessageListState extends State<ChatMessageList> {
+  static const _atBottomThreshold = 80.0;
+
+  final _scrollController = ScrollController();
+  bool _showScrollToBottom = false;
+  bool _pinnedToBottom = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom(animated: false));
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(ChatMessageList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_pinnedToBottom && _contentChanged(oldWidget)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToBottom(animated: false);
+      });
+    }
+  }
+
+  bool _contentChanged(ChatMessageList oldWidget) {
+    return oldWidget.turns != widget.turns ||
+        oldWidget.userPrompt != widget.userPrompt ||
+        oldWidget.assistantText != widget.assistantText ||
+        oldWidget.toolCalls != widget.toolCalls ||
+        oldWidget.thinkingText != widget.thinkingText ||
+        oldWidget.thinkingCompleted != widget.thinkingCompleted ||
+        oldWidget.thinkingDurationMs != widget.thinkingDurationMs ||
+        oldWidget.activityExpanded != widget.activityExpanded;
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+    final atBottom =
+        position.pixels >= position.maxScrollExtent - _atBottomThreshold;
+    final showButton = !atBottom && position.maxScrollExtent > 0;
+
+    if (atBottom == _pinnedToBottom && showButton == _showScrollToBottom) {
+      return;
+    }
+
+    setState(() {
+      _pinnedToBottom = atBottom;
+      _showScrollToBottom = showButton;
+    });
+  }
+
+  void _scrollToBottom({bool animated = true}) {
+    if (!_scrollController.hasClients) return;
+
+    final target = _scrollController.position.maxScrollExtent;
+    if (animated) {
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _scrollController.jumpTo(target);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasCurrent = (widget.userPrompt != null &&
+            widget.userPrompt!.isNotEmpty) ||
+        widget.assistantText.isNotEmpty ||
+        widget.toolCalls.isNotEmpty ||
+        widget.thinkingText.isNotEmpty;
+
+    if (widget.turns.isEmpty && !hasCurrent) {
       final l10n = context.l10n;
       return EmptyState(
         icon: Icons.bolt_rounded,
@@ -46,45 +126,100 @@ class ChatMessageList extends StatelessWidget {
       );
     }
 
-    return Semantics(
-      liveRegion: true,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppTokens.spacingLg,
-          AppTokens.spacingMd,
-          AppTokens.spacingLg,
-          AppTokens.spacingLg,
-        ),
-        children: [
-          for (final turn in turns) ...[
-            _UserBubble(text: turn.userPrompt),
-            if (turn.hasActivity)
-              ChatActivityPanel(
-                thinkingText: turn.thinkingText,
-                thinkingCompleted: true,
-                thinkingDurationMs: turn.thinkingDurationMs,
-                toolCalls: turn.toolCalls,
-                expanded: false,
-              ),
-            if (turn.assistantText.isNotEmpty)
-              _AssistantBubble(text: turn.assistantText),
-            const SizedBox(height: AppTokens.spacingMd),
-          ],
-          if (userPrompt != null && userPrompt!.isNotEmpty)
-            _UserBubble(text: userPrompt!),
-          if (thinkingText.isNotEmpty ||
-              toolCalls.isNotEmpty ||
-              !thinkingCompleted)
-            ChatActivityPanel(
-              thinkingText: thinkingText,
-              thinkingCompleted: thinkingCompleted,
-              thinkingDurationMs: thinkingDurationMs,
-              toolCalls: toolCalls,
-              expanded: activityExpanded,
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppThemeExtension>();
+    final border = ext?.border ?? theme.colorScheme.outlineVariant;
+
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: ListView(
+            controller: _scrollController,
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.spacingLg,
+              AppTokens.spacingMd,
+              AppTokens.spacingLg,
+              AppTokens.spacingLg,
             ),
-          if (assistantText.isNotEmpty) _AssistantBubble(text: assistantText),
-        ],
-      ),
+            children: [
+              for (final turn in widget.turns) ...[
+                _UserBubble(text: turn.userPrompt),
+                if (turn.hasActivity)
+                  ChatActivityPanel(
+                    thinkingText: turn.thinkingText,
+                    thinkingCompleted: true,
+                    thinkingDurationMs: turn.thinkingDurationMs,
+                    toolCalls: turn.toolCalls,
+                    expanded: false,
+                  ),
+                if (turn.assistantText.isNotEmpty)
+                  _AssistantBubble(text: turn.assistantText),
+                const SizedBox(height: AppTokens.spacingMd),
+              ],
+              if (widget.userPrompt != null && widget.userPrompt!.isNotEmpty)
+                _UserBubble(text: widget.userPrompt!),
+              if (widget.thinkingText.isNotEmpty ||
+                  widget.toolCalls.isNotEmpty ||
+                  !widget.thinkingCompleted)
+                ChatActivityPanel(
+                  thinkingText: widget.thinkingText,
+                  thinkingCompleted: widget.thinkingCompleted,
+                  thinkingDurationMs: widget.thinkingDurationMs,
+                  toolCalls: widget.toolCalls,
+                  expanded: widget.activityExpanded,
+                ),
+              if (widget.assistantText.isNotEmpty)
+                _AssistantBubble(text: widget.assistantText),
+            ],
+          ),
+        ),
+        Positioned(
+          bottom: AppTokens.spacingMd,
+          child: IgnorePointer(
+            ignoring: !_showScrollToBottom,
+            child: AnimatedOpacity(
+              opacity: _showScrollToBottom ? 1 : 0,
+              duration: const Duration(milliseconds: 200),
+              child: AnimatedScale(
+                scale: _showScrollToBottom ? 1 : 0.8,
+                duration: const Duration(milliseconds: 200),
+                child: Material(
+                  elevation: 2,
+                  shape: const CircleBorder(),
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _scrollToBottom(),
+                    customBorder: const CircleBorder(),
+                    child: Semantics(
+                      button: true,
+                      label: l10n.scrollToBottom,
+                      child: Tooltip(
+                        message: l10n.scrollToBottom,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: border),
+                          ),
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

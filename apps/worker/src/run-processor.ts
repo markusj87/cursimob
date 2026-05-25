@@ -164,7 +164,7 @@ export async function processRunJob(
         model: run.model ?? undefined,
         params: run.params ?? undefined,
         mode: run.mode as "agent" | "plan" | "ask" | "debug",
-        images: run.runInput?.images,
+        images: job.images,
         skills: run.runInput?.skills,
         onEvent: persist,
         onCursorRunId: async (cursorRunId) => {

@@ -11,9 +11,14 @@ import {
 } from "fastify-type-provider-zod";
 import type { Redis as RedisClient } from "ioredis";
 import { redactForLog } from "@cursimob/shared";
-import { loadConfig, type AppConfig } from "./config.js";
+import { loadConfig, toTlsEnv, type AppConfig } from "./config.js";
 import { createDb, type Database } from "./db/index.js";
-import { createRedisClient, closeRedisClient } from "./lib/redis.js";
+import {
+  createRedisClient,
+  closeRedisClient,
+  databaseSslFromConfig,
+  redisTlsFromConfig,
+} from "./lib/redis.js";
 import { registerHealthRoutes } from "./modules/health/routes.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
 import { registerKeysRoutes } from "./modules/keys/routes.js";
@@ -42,7 +47,12 @@ export interface AppDeps {
 /** Builds the Fastify application with all plugins and routes. */
 export async function buildApp(deps?: Partial<AppDeps>) {
   const config = deps?.config ?? loadConfig();
-  const db = deps?.db ?? createDb(config.DATABASE_URL);
+  const tlsEnv = toTlsEnv(config);
+  const db =
+    deps?.db ??
+    createDb(config.DATABASE_URL, {
+      ssl: databaseSslFromConfig(tlsEnv),
+    });
 
   const app = Fastify({
     bodyLimit: config.BODY_LIMIT_BYTES,
@@ -71,11 +81,18 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   }).withTypeProvider<ZodTypeProvider>();
 
   const redis =
-    deps?.redis ?? createRedisClient(config.REDIS_URL, app.log);
+    deps?.redis ??
+    createRedisClient(
+      config.REDIS_URL,
+      app.log,
+      redisTlsFromConfig(tlsEnv),
+    );
 
   const crypto = deps?.crypto ?? CryptoService.fromEnv(config.KEY_ENCRYPTION_KEY);
   const cursor = deps?.cursor ?? new CursorService(crypto);
-  const runQueue = deps?.runQueue ?? createRunQueue(config.REDIS_URL);
+  const runQueue =
+    deps?.runQueue ??
+    createRunQueue(config.REDIS_URL, redisTlsFromConfig(tlsEnv));
   const publisher = deps?.publisher ?? new RunEventPublisher(redis);
 
   app.setValidatorCompiler(validatorCompiler);

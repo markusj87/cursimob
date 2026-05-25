@@ -4,6 +4,9 @@
   "localeSwitch": "Språk",
   "localeEnglish": "English",
   "localeSwedish": "Svenska",
+  "localeSpanish": "Español",
+  "localeFrench": "Français",
+  "localeGerman": "Deutsch",
   "login": "Logga in",
   "register": "Registrera",
   "email": "E-post",
@@ -114,6 +117,7 @@
   },
   "chatEmptyTitle": "Fråga vad som helst",
   "chatEmptyBody": "Beskriv vad du vill att agenten ska göra. Den läser kod, redigerar filer och öppnar PR:er.",
+  "scrollToBottom": "Scrolla till senaste meddelanden",
   "tokensIn": "Tokens in",
   "tokensOut": "Tokens ut",
   "runCount": "Körningar",
@@ -126,6 +130,48 @@
   "streamDisconnected": "Anslutningen bröts. Tryck försök igen.",
   "streamReconnecting": "Återansluter…",
   "budgetSaved": "Budget sparad",
+  "usagePeriodDays": "Senaste {days} dagarna",
+  "@usagePeriodDays": {
+    "placeholders": { "days": { "type": "int" } }
+  },
+  "usagePeriodRange": "{start} – {end}",
+  "@usagePeriodRange": {
+    "placeholders": {
+      "start": { "type": "String" },
+      "end": { "type": "String" }
+    }
+  },
+  "usageTotalTokens": "Totalt tokens",
+  "usageEstimatedCost": "Uppskattad kostnad",
+  "usageNoCostData": "Kostnadsdata saknas ännu för dessa körningar.",
+  "usageBudgetProgress": "{used} / {ceiling} tokens",
+  "@usageBudgetProgress": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "ceiling": { "type": "String" }
+    }
+  },
+  "usageBudgetPercent": "{percent}% av daglig budget",
+  "@usageBudgetPercent": {
+    "placeholders": { "percent": { "type": "int" } }
+  },
+  "usageBudgetUnset": "Sätt ett dagligt token-tak för att följa användning i appen.",
+  "usageRecentRuns": "Senaste körningar",
+  "usageNoRuns": "Inga körningar i den här perioden ännu.",
+  "usageRunTokens": "{input} in · {output} ut",
+  "@usageRunTokens": {
+    "placeholders": {
+      "input": { "type": "String" },
+      "output": { "type": "String" }
+    }
+  },
+  "usageRunCost": "{cost}",
+  "@usageRunCost": {
+    "placeholders": { "cost": { "type": "String" } }
+  },
+  "cursorPlanManage": "Hantera plan & on-demand",
+  "cursorPlanManageSubtitle": "Öppna Cursor-inställningar för fakturering och plananvändning",
+  "cursorAccountSection": "Cursor-konto",
   "keysSettings": "API-nyckel",
   "learnMore": "Läs mer",
   "settings": "Inställningar",

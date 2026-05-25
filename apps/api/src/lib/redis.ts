@@ -1,7 +1,13 @@
+import type { ConnectionOptions } from "node:tls";
 import type { FastifyBaseLogger } from "fastify";
 import { Redis, type RedisOptions } from "ioredis";
+import {
+  postgresSslOption,
+  redisTlsOption,
+  type TlsEnv,
+} from "@cursimob/shared";
 
-const BASE_OPTIONS: RedisOptions = {
+const BASE_OPTIONS: Omit<RedisOptions, "tls"> = {
   maxRetriesPerRequest: null,
   enableReadyCheck: true,
 };
@@ -13,12 +19,31 @@ function attachErrorLogger(client: Redis, logger?: FastifyBaseLogger): Redis {
   return client;
 }
 
+/** Node-postgres TLS option for the API/worker pool. */
+export function databaseSslFromConfig(
+  config: TlsEnv,
+): false | ConnectionOptions {
+  return postgresSslOption(config);
+}
+
+/** ioredis TLS option for the API/worker clients. */
+export function redisTlsFromConfig(config: TlsEnv): ConnectionOptions | undefined {
+  return redisTlsOption(config);
+}
+
 /** Redis client that logs connection errors instead of crashing the process. */
 export function createRedisClient(
   url: string,
   logger?: FastifyBaseLogger,
+  tls?: ConnectionOptions,
 ): Redis {
-  return attachErrorLogger(new Redis(url, BASE_OPTIONS), logger);
+  return attachErrorLogger(
+    new Redis(url, {
+      ...BASE_OPTIONS,
+      ...(tls ? { tls } : {}),
+    }),
+    logger,
+  );
 }
 
 /** Duplicate subscriber with the same non-fatal error handling. */

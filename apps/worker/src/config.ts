@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-const DEV_JWT_PLACEHOLDER = "dev-jwt-secret-change-me-in-production-32chars";
 const DEV_KEY_PLACEHOLDER = "dev-master-key-32-bytes-minimum!";
+const tlsModeSchema = z.enum(["true", "false", "auto"]).default("auto");
 
 const workerConfigSchema = z
   .object({
@@ -11,7 +11,19 @@ const workerConfigSchema = z
     DATABASE_URL: z
       .string()
       .default("postgresql://cursimob:cursimob@localhost:5432/cursimob"),
+    DATABASE_SSL: tlsModeSchema,
+    DATABASE_SSL_REJECT_UNAUTHORIZED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    DATABASE_SSL_CA: z.string().optional(),
     REDIS_URL: z.string().default("redis://localhost:6379"),
+    REDIS_TLS: tlsModeSchema,
+    REDIS_TLS_REJECT_UNAUTHORIZED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    REDIS_TLS_CA: z.string().optional(),
     KEY_ENCRYPTION_KEY: z
       .string()
       .min(32)
@@ -42,6 +54,21 @@ export function loadWorkerConfig(): WorkerConfig {
     cached = workerConfigSchema.parse(process.env);
   }
   return cached;
+}
+
+/** Maps worker config env vars to shared TLS resolution input. */
+export function toTlsEnv(config: WorkerConfig) {
+  return {
+    nodeEnv: config.NODE_ENV,
+    databaseUrl: config.DATABASE_URL,
+    databaseSsl: config.DATABASE_SSL,
+    databaseSslRejectUnauthorized: config.DATABASE_SSL_REJECT_UNAUTHORIZED,
+    databaseSslCa: config.DATABASE_SSL_CA,
+    redisUrl: config.REDIS_URL,
+    redisTls: config.REDIS_TLS,
+    redisTlsRejectUnauthorized: config.REDIS_TLS_REJECT_UNAUTHORIZED,
+    redisTlsCa: config.REDIS_TLS_CA,
+  };
 }
 
 export { DEV_KEY_PLACEHOLDER };
