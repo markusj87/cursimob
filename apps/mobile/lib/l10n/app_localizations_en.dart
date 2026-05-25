@@ -47,10 +47,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
+  String get apply => 'Apply';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get done => 'Done';
+
+  @override
   String get sessions => 'Sessions';
 
   @override
+  String get sessionsSubtitle => 'Your Cursor cloud agent sessions';
+
+  @override
   String get newSession => 'New session';
+
+  @override
+  String get newSessionShort => 'New';
+
+  @override
+  String get searchSessions => 'Search sessions';
 
   @override
   String get chat => 'Chat';
@@ -80,6 +98,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingStep4 => 'Pick a repo and branch';
 
   @override
+  String onboardingStepCount(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
   String get onboardingNext => 'Continue';
 
   @override
@@ -87,6 +110,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingFinish => 'Finish';
+
+  @override
+  String get onboardingWelcome => 'Welcome aboard';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'We\'ll walk you through three quick steps to get your first cloud session running.';
 
   @override
   String get reconnectGit => 'Reconnect GitHub';
@@ -104,10 +134,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectBranch => 'Select branch';
 
   @override
+  String get searchRepos => 'Search repositories';
+
+  @override
+  String get noRepoMatches => 'No repositories match your search';
+
+  @override
+  String get searchBranches => 'Search branches';
+
+  @override
+  String get noBranchMatches => 'No branches match your search';
+
+  @override
+  String get branchManualHint => 'e.g. main';
+
+  @override
+  String get branchName => 'Branch name';
+
+  @override
+  String get branchesLoadFailed =>
+      'Could not load branches automatically. Type the branch name below.';
+
+  @override
   String get usage => 'Usage';
 
   @override
+  String get usageSubtitle => 'Tokens consumed and run statistics';
+
+  @override
   String get budget => 'Budget';
+
+  @override
+  String get budgetHint => 'We\'ll warn you when you reach the ceiling.';
 
   @override
   String get tokenCeiling => 'Token ceiling';
@@ -148,16 +206,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logout => 'Log out';
 
   @override
-  String get welcome => 'Welcome to cursimob';
+  String get welcome => 'Run Cursor agents from anywhere';
 
   @override
-  String get welcomeSubtitle => 'Run Cursor cloud agents from your phone';
+  String get welcomeSubtitle =>
+      'Spin up cloud sessions, review diffs and ship PRs from your phone.';
+
+  @override
+  String get loginSubtitle => 'Welcome back.';
+
+  @override
+  String get registerSubtitle => 'Create your cursimob account.';
+
+  @override
+  String get loginCta => 'Don\'t have an account?';
+
+  @override
+  String get registerCta => 'Already have an account?';
 
   @override
   String get noSessions => 'No sessions yet';
 
   @override
+  String get noSessionsBody =>
+      'Start a new session to send your first prompt to a Cursor cloud agent.';
+
+  @override
   String get modelPicker => 'Model';
+
+  @override
+  String get modelAuto => 'Auto';
+
+  @override
+  String get modelAutoDescription =>
+      'Let Cursor pick the best model for the prompt.';
+
+  @override
+  String get modelParameters => 'Parameters';
 
   @override
   String get statusQueued => 'Queued';
@@ -172,7 +257,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusError => 'Error';
 
   @override
-  String get composerHint => 'Ask the agent…';
+  String get statusIdle => 'Idle';
+
+  @override
+  String get composerHint => 'Message your agent…';
+
+  @override
+  String get chatEmptyTitle => 'Ask anything';
+
+  @override
+  String get chatEmptyBody =>
+      'Describe what you want the agent to do. It can read code, edit files and open PRs.';
 
   @override
   String get tokensIn => 'Tokens in';
@@ -190,6 +285,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gitConnected => 'GitHub connected';
 
   @override
+  String get gitConnectHelp =>
+      'GitHub is linked on your Cursor account at cursor.com — not inside this app. Cloud agents clone repos through that Cursor integration.';
+
+  @override
+  String get gitConnectHint =>
+      'Connect GitHub in Cursor, then tap Check again.';
+
+  @override
+  String get openCursorIntegrations => 'Open Cursor settings';
+
+  @override
+  String get checkGitAgain => 'Check again';
+
+  @override
   String get streamDisconnected => 'Connection lost. Tap retry to resume.';
 
   @override
@@ -203,4 +312,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnMore => 'Learn more';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get settingsThemeSystem => 'Match system';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsCursorKey => 'Cursor API key';
+
+  @override
+  String get settingsCursorKeySubtitle => 'Manage the key used to run agents';
+
+  @override
+  String get settingsUsage => 'Usage & budget';
+
+  @override
+  String get settingsUsageSubtitle => 'Tokens consumed and budget controls';
+
+  @override
+  String get settingsLogoutTitle => 'Log out';
+
+  @override
+  String get settingsLogoutSubtitle => 'Sign out of this device';
+
+  @override
+  String get settingsAppVersion => 'App version';
+
+  @override
+  String get settingsLegal => 'Legal';
+
+  @override
+  String get settingsPrivacy => 'Privacy policy';
+
+  @override
+  String get settingsTerms => 'Terms of service';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get agentsRecent => 'Recent';
+
+  @override
+  String get agentsAll => 'All sessions';
 }

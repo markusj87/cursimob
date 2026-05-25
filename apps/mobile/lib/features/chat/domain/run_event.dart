@@ -118,6 +118,7 @@ abstract class Agent with _$Agent {
     required String defaultModel,
     required String defaultMode,
     required DateTime createdAt,
+    @Default([]) List<ModelParameterValue> defaultParams,
     String? cursorAgentId,
     DateTime? archivedAt,
   }) = _Agent;
@@ -126,11 +127,36 @@ abstract class Agent with _$Agent {
 }
 
 @freezed
+abstract class ModelParameterValue with _$ModelParameterValue {
+  const factory ModelParameterValue({
+    required String value,
+    String? id,
+    String? displayName,
+  }) = _ModelParameterValue;
+
+  factory ModelParameterValue.fromJson(Map<String, dynamic> json) =>
+      _$ModelParameterValueFromJson(json);
+}
+
+@freezed
+abstract class ModelParameterDefinition with _$ModelParameterDefinition {
+  const factory ModelParameterDefinition({
+    required String id,
+    String? displayName,
+    @Default([]) List<ModelParameterValue> values,
+  }) = _ModelParameterDefinition;
+
+  factory ModelParameterDefinition.fromJson(Map<String, dynamic> json) =>
+      _$ModelParameterDefinitionFromJson(json);
+}
+
+@freezed
 abstract class ModelItem with _$ModelItem {
   const factory ModelItem({
     required String id,
     required String displayName,
     String? description,
+    @Default([]) List<ModelParameterDefinition> parameters,
   }) = _ModelItem;
 
   factory ModelItem.fromJson(Map<String, dynamic> json) =>

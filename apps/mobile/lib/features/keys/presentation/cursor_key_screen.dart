@@ -1,6 +1,8 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/design/widgets/app_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -77,51 +79,113 @@ class _CursorKeyScreenState extends ConsumerState<CursorKeyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final body = Padding(
-      padding: const EdgeInsets.all(AppTokens.spacingXl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (_maskedSuffix != null) ...[
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.key),
-                title: Text(l10n.cursorKeyMasked(_maskedSuffix!)),
-                subtitle: Text(l10n.cursorKey),
-              ),
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
+
+    final body = ListView(
+      padding: EdgeInsets.fromLTRB(
+        widget.embedded ? AppTokens.spacingXl : AppTokens.spacingLg,
+        AppTokens.spacingLg,
+        widget.embedded ? AppTokens.spacingXl : AppTokens.spacingLg,
+        AppTokens.spacingXl,
+      ),
+      children: [
+        if (_maskedSuffix != null) ...[
+          AppCard(
+            background: ext.successSoft,
+            borderColor: ext.success.withValues(alpha: 0.4),
+            padding: const EdgeInsets.all(AppTokens.spacingLg),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  color: ext.success,
+                  size: 24,
+                ),
+                const SizedBox(width: AppTokens.spacingMd),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.cursorKeyMasked(_maskedSuffix!),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        l10n.cursorKey,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: ext.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: AppTokens.spacingLg),
-          ],
-          TextField(
-            controller: _keyController,
-            decoration: InputDecoration(
-              labelText: l10n.cursorKey,
-              hintText: l10n.cursorKeyHint,
-              suffixIcon: IconButton(
-                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                onPressed: () => setState(() => _obscure = !_obscure),
-              ),
-            ),
-            obscureText: _obscure,
-            autocorrect: false,
           ),
-          if (_error != null) ...[
-            const SizedBox(height: AppTokens.spacingMd),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ],
-          const SizedBox(height: AppTokens.spacingXl),
-          ElevatedButton(
-            onPressed: _loading ? null : _save,
-            child: _loading
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.save),
+          const SizedBox(height: AppTokens.spacingLg),
+        ],
+        Text(
+          l10n.cursorKey,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: ext.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppTokens.spacingSm),
+        TextField(
+          controller: _keyController,
+          decoration: InputDecoration(
+            hintText: l10n.cursorKeyHint,
+            prefixIcon: const Icon(Icons.vpn_key_outlined, size: 20),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                size: 20,
+              ),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
+          ),
+          obscureText: _obscure,
+          autocorrect: false,
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: AppTokens.spacingMd),
+          Row(
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                size: 16,
+                color: theme.colorScheme.error,
+              ),
+              const SizedBox(width: AppTokens.spacingSm),
+              Expanded(
+                child: Text(
+                  _error!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
-      ),
+        const SizedBox(height: AppTokens.spacingXl),
+        ElevatedButton(
+          onPressed: _loading ? null : _save,
+          child: _loading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(l10n.save),
+        ),
+      ],
     );
 
     if (widget.embedded) return body;
@@ -129,7 +193,7 @@ class _CursorKeyScreenState extends ConsumerState<CursorKeyScreen> {
       appBar: AppBar(
         title: Text(l10n.cursorKey),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
       ),

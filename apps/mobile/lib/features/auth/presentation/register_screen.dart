@@ -1,6 +1,8 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/design/widgets/auth_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,44 +45,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       context.go('/onboarding');
       return;
     }
-    setState(() => _error = result.errorOrNull?.message ?? context.l10n.errorGeneric);
+    setState(
+      () =>
+          _error = result.errorOrNull?.message ?? context.l10n.errorGeneric,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.register)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTokens.spacingXl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
+
+    return AuthShell(
+      title: l10n.register,
+      subtitle: l10n.registerSubtitle,
+      actions: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            TextField(
-              controller: _emailController,
-              decoration: InputDecoration(labelText: l10n.email),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: AppTokens.spacingLg),
-            TextField(
-              controller: _passwordController,
-              decoration: InputDecoration(labelText: l10n.password),
-              obscureText: true,
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppTokens.spacingMd),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
-            const SizedBox(height: AppTokens.spacingXl),
-            ElevatedButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.register),
+            Text(
+              l10n.registerCta,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: ext.textSecondary,
+              ),
             ),
             TextButton(
               onPressed: () => context.pop(),
@@ -88,6 +76,60 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ],
         ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _emailController,
+            decoration: InputDecoration(
+              labelText: l10n.email,
+              prefixIcon: const Icon(Icons.alternate_email_rounded, size: 20),
+            ),
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: AppTokens.spacingMd),
+          TextField(
+            controller: _passwordController,
+            decoration: InputDecoration(
+              labelText: l10n.password,
+              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+            ),
+            obscureText: true,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: AppTokens.spacingMd),
+            Row(
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 16,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: AppTokens.spacingSm),
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: AppTokens.spacingXl),
+          ElevatedButton(
+            onPressed: _loading ? null : _submit,
+            child: _loading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.register),
+          ),
+        ],
       ),
     );
   }

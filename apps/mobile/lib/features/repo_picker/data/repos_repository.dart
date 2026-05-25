@@ -44,6 +44,30 @@ class RepoCheckResponse {
   final String? helpUrl;
 }
 
+class BranchListResponse {
+  const BranchListResponse({
+    required this.items,
+    required this.manualEntry,
+    this.defaultBranch,
+    this.suggestedBranches = const [],
+  });
+
+  factory BranchListResponse.fromJson(Map<String, dynamic> json) {
+    return BranchListResponse(
+      items: (json['items'] as List<dynamic>? ?? []).cast<String>(),
+      defaultBranch: json['defaultBranch'] as String?,
+      manualEntry: json['manualEntry'] as bool? ?? false,
+      suggestedBranches:
+          (json['suggestedBranches'] as List<dynamic>? ?? []).cast<String>(),
+    );
+  }
+
+  final List<String> items;
+  final String? defaultBranch;
+  final bool manualEntry;
+  final List<String> suggestedBranches;
+}
+
 class ReposRepository {
   ReposRepository({required DioClient client}) : _client = client;
 
@@ -65,6 +89,7 @@ class ReposRepository {
     try {
       final status = await _client.postJson(
         '/me/repos/check',
+        data: const <String, dynamic>{},
         parser: RepoCheckResponse.fromJson,
       );
       return ok(status);
@@ -72,9 +97,22 @@ class ReposRepository {
       return err(e);
     }
   }
+
+  Future<Result<BranchListResponse>> listBranches(String repoUrl) async {
+    try {
+      final branches = await _client.getJson(
+        '/me/repos/branches',
+        query: {'url': repoUrl},
+        parser: BranchListResponse.fromJson,
+      );
+      return ok(branches);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
 }
 
-/// Common branch names for picker when API does not expose branches yet.
+/// Fallback branch names when the API cannot list branches (legacy helper).
 const defaultBranches = ['main', 'master', 'develop'];
 
 String repoNameFromUrl(String url) {

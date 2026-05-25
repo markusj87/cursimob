@@ -1,6 +1,6 @@
 import 'package:cursimob/app/localization.dart';
-import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/design/widgets/pill.dart';
 import 'package:cursimob/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -25,10 +25,17 @@ class ChatStatusBadges extends StatelessWidget {
       spacing: AppTokens.spacingSm,
       runSpacing: AppTokens.spacingSm,
       children: [
-        _Badge(label: _statusLabel(l10n, status), tone: _toneForStatus(status)),
-        if (mode != null) _Badge(label: mode!.toUpperCase()),
-        if (tokensIn != null) _Badge(label: '${l10n.tokensIn}: $tokensIn'),
-        if (tokensOut != null) _Badge(label: '${l10n.tokensOut}: $tokensOut'),
+        Pill(
+          label: _statusLabel(l10n, status),
+          icon: _statusIcon(status),
+          tone: _toneForStatus(status),
+        ),
+        if (mode != null)
+          Pill(label: mode!.toUpperCase(), icon: Icons.layers_rounded),
+        if (tokensIn != null)
+          Pill(label: '↓ $tokensIn', tone: PillTone.neutral),
+        if (tokensOut != null)
+          Pill(label: '↑ $tokensOut', tone: PillTone.neutral),
       ],
     );
   }
@@ -40,47 +47,27 @@ class ChatStatusBadges extends StatelessWidget {
       'done' => l10n.statusDone,
       'error' => l10n.statusError,
       'busy' => l10n.agentBusy,
+      'idle' => l10n.statusIdle,
       _ => status,
     };
   }
 
-  _BadgeTone _toneForStatus(String status) {
+  IconData _statusIcon(String status) {
     return switch (status) {
-      'running' || 'queued' => _BadgeTone.info,
-      'done' => _BadgeTone.success,
-      'error' || 'busy' => _BadgeTone.error,
-      _ => _BadgeTone.neutral,
+      'queued' => Icons.hourglass_empty_rounded,
+      'running' => Icons.auto_awesome_rounded,
+      'done' => Icons.check_circle_rounded,
+      'error' || 'busy' => Icons.error_outline_rounded,
+      _ => Icons.circle_outlined,
     };
   }
-}
 
-enum _BadgeTone { neutral, info, success, error }
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label, this.tone = _BadgeTone.neutral});
-
-  final String label;
-  final _BadgeTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final ext = Theme.of(context).extension<AppThemeExtension>();
-    final color = switch (tone) {
-      _BadgeTone.info => Theme.of(context).colorScheme.primary,
-      _BadgeTone.success => ext?.success ?? Colors.green,
-      _BadgeTone.error => Theme.of(context).colorScheme.error,
-      _BadgeTone.neutral => Theme.of(context).colorScheme.onSurface,
+  PillTone _toneForStatus(String status) {
+    return switch (status) {
+      'running' || 'queued' => PillTone.info,
+      'done' => PillTone.success,
+      'error' || 'busy' => PillTone.error,
+      _ => PillTone.neutral,
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.spacingMd,
-        vertical: AppTokens.spacingXs,
-      ),
-      decoration: BoxDecoration(
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-        borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-      ),
-      child: Text(label, style: AppTokens.labelMedium.copyWith(color: color)),
-    );
   }
 }

@@ -170,17 +170,53 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get save;
 
+  /// No description provided for @apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get apply;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
   /// No description provided for @sessions.
   ///
   /// In en, this message translates to:
   /// **'Sessions'**
   String get sessions;
 
+  /// No description provided for @sessionsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Cursor cloud agent sessions'**
+  String get sessionsSubtitle;
+
   /// No description provided for @newSession.
   ///
   /// In en, this message translates to:
   /// **'New session'**
   String get newSession;
+
+  /// No description provided for @newSessionShort.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newSessionShort;
+
+  /// No description provided for @searchSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sessions'**
+  String get searchSessions;
 
   /// No description provided for @chat.
   ///
@@ -236,6 +272,12 @@ abstract class AppLocalizations {
   /// **'Pick a repo and branch'**
   String get onboardingStep4;
 
+  /// No description provided for @onboardingStepCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String onboardingStepCount(int current, int total);
+
   /// No description provided for @onboardingNext.
   ///
   /// In en, this message translates to:
@@ -253,6 +295,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finish'**
   String get onboardingFinish;
+
+  /// No description provided for @onboardingWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome aboard'**
+  String get onboardingWelcome;
+
+  /// No description provided for @onboardingWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll walk you through three quick steps to get your first cloud session running.'**
+  String get onboardingWelcomeBody;
 
   /// No description provided for @reconnectGit.
   ///
@@ -284,17 +338,71 @@ abstract class AppLocalizations {
   /// **'Select branch'**
   String get selectBranch;
 
+  /// No description provided for @searchRepos.
+  ///
+  /// In en, this message translates to:
+  /// **'Search repositories'**
+  String get searchRepos;
+
+  /// No description provided for @noRepoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No repositories match your search'**
+  String get noRepoMatches;
+
+  /// No description provided for @searchBranches.
+  ///
+  /// In en, this message translates to:
+  /// **'Search branches'**
+  String get searchBranches;
+
+  /// No description provided for @noBranchMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No branches match your search'**
+  String get noBranchMatches;
+
+  /// No description provided for @branchManualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. main'**
+  String get branchManualHint;
+
+  /// No description provided for @branchName.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch name'**
+  String get branchName;
+
+  /// No description provided for @branchesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load branches automatically. Type the branch name below.'**
+  String get branchesLoadFailed;
+
   /// No description provided for @usage.
   ///
   /// In en, this message translates to:
   /// **'Usage'**
   String get usage;
 
+  /// No description provided for @usageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens consumed and run statistics'**
+  String get usageSubtitle;
+
   /// No description provided for @budget.
   ///
   /// In en, this message translates to:
   /// **'Budget'**
   String get budget;
+
+  /// No description provided for @budgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll warn you when you reach the ceiling.'**
+  String get budgetHint;
 
   /// No description provided for @tokenCeiling.
   ///
@@ -371,14 +479,38 @@ abstract class AppLocalizations {
   /// No description provided for @welcome.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to cursimob'**
+  /// **'Run Cursor agents from anywhere'**
   String get welcome;
 
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Run Cursor cloud agents from your phone'**
+  /// **'Spin up cloud sessions, review diffs and ship PRs from your phone.'**
   String get welcomeSubtitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back.'**
+  String get loginSubtitle;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your cursimob account.'**
+  String get registerSubtitle;
+
+  /// No description provided for @loginCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account?'**
+  String get loginCta;
+
+  /// No description provided for @registerCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get registerCta;
 
   /// No description provided for @noSessions.
   ///
@@ -386,11 +518,35 @@ abstract class AppLocalizations {
   /// **'No sessions yet'**
   String get noSessions;
 
+  /// No description provided for @noSessionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new session to send your first prompt to a Cursor cloud agent.'**
+  String get noSessionsBody;
+
   /// No description provided for @modelPicker.
   ///
   /// In en, this message translates to:
   /// **'Model'**
   String get modelPicker;
+
+  /// No description provided for @modelAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get modelAuto;
+
+  /// No description provided for @modelAutoDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Cursor pick the best model for the prompt.'**
+  String get modelAutoDescription;
+
+  /// No description provided for @modelParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Parameters'**
+  String get modelParameters;
 
   /// No description provided for @statusQueued.
   ///
@@ -416,11 +572,29 @@ abstract class AppLocalizations {
   /// **'Error'**
   String get statusError;
 
+  /// No description provided for @statusIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle'**
+  String get statusIdle;
+
   /// No description provided for @composerHint.
   ///
   /// In en, this message translates to:
-  /// **'Ask the agent…'**
+  /// **'Message your agent…'**
   String get composerHint;
+
+  /// No description provided for @chatEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything'**
+  String get chatEmptyTitle;
+
+  /// No description provided for @chatEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe what you want the agent to do. It can read code, edit files and open PRs.'**
+  String get chatEmptyBody;
 
   /// No description provided for @tokensIn.
   ///
@@ -452,6 +626,30 @@ abstract class AppLocalizations {
   /// **'GitHub connected'**
   String get gitConnected;
 
+  /// No description provided for @gitConnectHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub is linked on your Cursor account at cursor.com — not inside this app. Cloud agents clone repos through that Cursor integration.'**
+  String get gitConnectHelp;
+
+  /// No description provided for @gitConnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect GitHub in Cursor, then tap Check again.'**
+  String get gitConnectHint;
+
+  /// No description provided for @openCursorIntegrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Cursor settings'**
+  String get openCursorIntegrations;
+
+  /// No description provided for @checkGitAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkGitAgain;
+
   /// No description provided for @streamDisconnected.
   ///
   /// In en, this message translates to:
@@ -481,6 +679,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learn more'**
   String get learnMore;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Match system'**
+  String get settingsThemeSystem;
+
+  /// No description provided for @settingsThemeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get settingsThemeLight;
+
+  /// No description provided for @settingsThemeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get settingsThemeDark;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsCursorKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor API key'**
+  String get settingsCursorKey;
+
+  /// No description provided for @settingsCursorKeySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage the key used to run agents'**
+  String get settingsCursorKeySubtitle;
+
+  /// No description provided for @settingsUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage & budget'**
+  String get settingsUsage;
+
+  /// No description provided for @settingsUsageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens consumed and budget controls'**
+  String get settingsUsageSubtitle;
+
+  /// No description provided for @settingsLogoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get settingsLogoutTitle;
+
+  /// No description provided for @settingsLogoutSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this device'**
+  String get settingsLogoutSubtitle;
+
+  /// No description provided for @settingsAppVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get settingsAppVersion;
+
+  /// No description provided for @settingsLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal'**
+  String get settingsLegal;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of service'**
+  String get settingsTerms;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @agentsRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get agentsRecent;
+
+  /// No description provided for @agentsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All sessions'**
+  String get agentsAll;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,6 @@
 import 'package:cursimob/app/network_providers.dart';
 import 'package:cursimob/app/session_providers.dart';
-import 'package:cursimob/core/result/app_error.dart';
+import 'package:cursimob/core/storage/settings_storage.dart';
 import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/auth/domain/auth_models.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
@@ -41,11 +41,55 @@ final usageRepositoryProvider = Provider<UsageRepository>(
   (ref) => UsageRepository(client: ref.watch(dioClientProvider)),
 );
 
-final localeProvider = StateProvider<Locale?>((ref) => null);
+/// Local-first locale preference. The controller hydrates from persisted
+/// storage on creation and writes back whenever the value changes.
+class LocaleController extends StateNotifier<Locale?> {
+  LocaleController(this._storage) : super(null) {
+    _hydrate();
+  }
 
-final themeModeProvider = StateProvider<ThemeMode>(
-  (ref) => ThemeMode.dark,
-);
+  final SettingsStorage _storage;
+
+  Future<void> _hydrate() async {
+    final stored = await _storage.readLocale();
+    if (stored != null) state = stored;
+  }
+
+  Future<void> set(Locale? locale) async {
+    state = locale;
+    await _storage.writeLocale(locale);
+  }
+}
+
+final localeProvider =
+    StateNotifierProvider<LocaleController, Locale?>((ref) {
+  return LocaleController(ref.watch(settingsStorageProvider));
+});
+
+/// Local-first theme mode preference. Defaults to system, persisted on
+/// creation and on every change.
+class ThemeModeController extends StateNotifier<ThemeMode> {
+  ThemeModeController(this._storage) : super(ThemeMode.system) {
+    _hydrate();
+  }
+
+  final SettingsStorage _storage;
+
+  Future<void> _hydrate() async {
+    final stored = await _storage.readThemeMode();
+    if (stored != null) state = stored;
+  }
+
+  Future<void> set(ThemeMode mode) async {
+    state = mode;
+    await _storage.writeThemeMode(mode);
+  }
+}
+
+final themeModeProvider =
+    StateNotifierProvider<ThemeModeController, ThemeMode>((ref) {
+  return ThemeModeController(ref.watch(settingsStorageProvider));
+});
 
 final authSessionProvider = FutureProvider<bool>((ref) async {
   ref.watch(sessionEpochProvider);

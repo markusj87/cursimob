@@ -12,4 +12,6 @@ abstract final class AppConfig {
 
   static const accessTokenKey = 'access_token';
   static const refreshTokenKey = 'refresh_token';
+  static const themeModeKey = 'pref_theme_mode';
+  static const localeKey = 'pref_locale';
 }

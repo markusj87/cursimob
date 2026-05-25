@@ -51,9 +51,10 @@ class ChatRepository {
   Future<Result<String>> startRun({
     required String agentId,
     required String prompt,
-    String? model,
-    String? mode,
     required String idempotencyKey,
+    String? model,
+    List<ModelParameterValue> params = const [],
+    String? mode,
   }) async {
     try {
       final run = await _client.postJson(
@@ -61,6 +62,13 @@ class ChatRepository {
         data: {
           'prompt': prompt,
           if (model != null) 'model': model,
+          if (params.isNotEmpty)
+            'params': params
+                .map((param) => {
+                      'id': param.id,
+                      'value': param.value,
+                    })
+                .toList(),
           if (mode != null) 'mode': mode,
         },
         headers: {'Idempotency-Key': idempotencyKey},

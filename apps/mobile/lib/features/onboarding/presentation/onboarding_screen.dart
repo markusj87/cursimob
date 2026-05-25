@@ -1,6 +1,9 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/design/widgets/app_background.dart';
+import 'package:cursimob/design/widgets/brand_mark.dart';
 import 'package:cursimob/features/keys/presentation/cursor_key_screen.dart';
 import 'package:cursimob/features/onboarding/widgets/step_indicator.dart';
 import 'package:cursimob/features/repo_picker/data/repos_repository.dart';
@@ -9,6 +12,7 @@ import 'package:cursimob/features/sessions/presentation/sessions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -55,7 +59,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!mounted) return;
       if (patch.isErr) {
         setState(() {
-          _errorMessage = patch.errorOrNull?.message ?? context.l10n.errorGeneric;
+          _errorMessage =
+              patch.errorOrNull?.message ?? context.l10n.errorGeneric;
         });
         return;
       }
@@ -118,53 +123,117 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
     if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.onboardingTitle)),
-        body: const Center(child: CircularProgressIndicator()),
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.onboardingTitle)),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppTokens.spacingXl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OnboardingStepIndicator(currentStep: _step, totalSteps: 4),
-              const SizedBox(height: AppTokens.spacingXl),
-              OnboardingStepLabels(step: _step),
-              const SizedBox(height: AppTokens.spacingXl),
-              Expanded(child: _buildStep(context)),
-              if (_errorMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppTokens.spacingMd),
-                  child: Text(
-                    _errorMessage!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+      body: AppBackground(
+        intensity: 0.6,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.spacingXl,
+              AppTokens.spacingLg,
+              AppTokens.spacingXl,
+              AppTokens.spacingXl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const BrandWordmark(),
+                    TextButton(
+                      onPressed: () async {
+                        await ref.read(authRepositoryProvider).logout();
+                        ref.invalidate(authSessionProvider);
+                        if (context.mounted) context.go('/');
+                      },
+                      child: Text(l10n.logout),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.spacingXl),
+                OnboardingStepIndicator(currentStep: _step, totalSteps: 4),
+                const SizedBox(height: AppTokens.spacingXl),
+                OnboardingStepLabels(step: _step),
+                const SizedBox(height: AppTokens.spacingLg),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: ext.surfaceElevated,
+                      borderRadius:
+                          BorderRadius.circular(AppTokens.radiusLg),
+                      border: Border.all(color: ext.border),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildStep(context),
                   ),
                 ),
-              Row(
-                children: [
-                  if (_step > 0)
-                    TextButton(onPressed: _back, child: Text(l10n.onboardingBack)),
-                  const Spacer(),
-                  ElevatedButton(
-                    onPressed: _canContinue && !_finishing ? _advance : null,
-                    child: _finishing
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(
-                            _step == 3 ? l10n.onboardingFinish : l10n.onboardingNext,
+                if (_errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppTokens.spacingMd),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.error_outline_rounded,
+                          size: 16,
+                          color: theme.colorScheme.error,
+                        ),
+                        const SizedBox(width: AppTokens.spacingSm),
+                        Expanded(
+                          child: Text(
+                            _errorMessage!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
                           ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ],
+                const SizedBox(height: AppTokens.spacingLg),
+                Row(
+                  children: [
+                    if (_step > 0)
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton(
+                          onPressed: _back,
+                          child: Text(l10n.onboardingBack),
+                        ),
+                      ),
+                    if (_step > 0) const SizedBox(width: AppTokens.spacingSm),
+                    Expanded(
+                      flex: 3,
+                      child: ElevatedButton(
+                        onPressed:
+                            _canContinue && !_finishing ? _advance : null,
+                        child: _finishing
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                _step == 3
+                                    ? l10n.onboardingFinish
+                                    : l10n.onboardingNext,
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -184,12 +253,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _buildStep(BuildContext context) {
     final l10n = context.l10n;
     return switch (_step) {
-      0 => Center(
-          child: Text(
-            l10n.onboardingStep1,
-            style: Theme.of(context).textTheme.bodyLarge,
-            textAlign: TextAlign.center,
-          ),
+      0 => _WelcomeStep(
+          title: l10n.onboardingWelcome,
+          body: l10n.onboardingWelcomeBody,
         ),
       1 => CursorKeyScreen(
           embedded: true,
@@ -212,6 +278,49 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
+class _WelcomeStep extends StatelessWidget {
+  const _WelcomeStep({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.all(AppTokens.spacingXl),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const BrandMark(size: 72),
+          const SizedBox(height: AppTokens.spacingXl),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppTokens.spacingMd),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTokens.spacingMd,
+            ),
+            child: Text(
+              body,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: ext.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _GitConnectStep extends ConsumerStatefulWidget {
   const _GitConnectStep({required this.onConnected});
 
@@ -222,18 +331,46 @@ class _GitConnectStep extends ConsumerStatefulWidget {
 }
 
 class _GitConnectStepState extends ConsumerState<_GitConnectStep> {
+  static const _defaultIntegrationsUrl = 'https://cursor.com/settings';
+
   bool _loading = false;
   bool _connected = false;
+  String? _helpUrl;
+  String? _errorMessage;
 
   Future<void> _check() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
     final result = await ref.read(reposRepositoryProvider).checkConnection();
     if (!mounted) return;
+    if (result.isErr) {
+      setState(() {
+        _loading = false;
+        _errorMessage =
+            result.errorOrNull?.message ?? context.l10n.errorGeneric;
+      });
+      return;
+    }
+    final status = result.valueOrNull;
     setState(() {
       _loading = false;
-      _connected = result.valueOrNull?.connected ?? false;
+      _connected = status?.connected ?? false;
+      _helpUrl = status?.helpUrl;
     });
     if (_connected) widget.onConnected();
+  }
+
+  Future<void> _openIntegrations() async {
+    final uri = Uri.tryParse(_helpUrl ?? _defaultIntegrationsUrl);
+    if (uri == null) return;
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      setState(() {
+        _errorMessage = context.l10n.errorGeneric;
+      });
+    }
   }
 
   @override
@@ -245,33 +382,88 @@ class _GitConnectStepState extends ConsumerState<_GitConnectStep> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          _connected ? Icons.check_circle : Icons.link_off,
-          size: 64,
-          color: _connected
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.error,
-        ),
-        const SizedBox(height: AppTokens.spacingLg),
-        Text(
-          _connected ? l10n.gitConnected : l10n.gitNotConnected,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: AppTokens.spacingXl),
-        ElevatedButton(
-          onPressed: _loading ? null : _check,
-          child: _loading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.reconnectGit),
-        ),
-      ],
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(AppTokens.spacingXl),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: _connected ? ext.successSoft : ext.accentSoft,
+                borderRadius: BorderRadius.circular(AppTokens.radiusLg),
+              ),
+              child: Icon(
+                _connected
+                    ? Icons.check_circle_rounded
+                    : Icons.hub_outlined,
+                size: 32,
+                color: _connected ? ext.success : theme.colorScheme.primary,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppTokens.spacingLg),
+          Text(
+            _connected ? l10n.gitConnected : l10n.gitNotConnected,
+            style: theme.textTheme.titleMedium,
+            textAlign: TextAlign.center,
+          ),
+          if (!_connected) ...[
+            const SizedBox(height: AppTokens.spacingSm),
+            Text(
+              l10n.gitConnectHelp,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: ext.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppTokens.spacingXs),
+            Text(
+              l10n.gitConnectHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: ext.textMuted,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          if (_errorMessage != null) ...[
+            const SizedBox(height: AppTokens.spacingMd),
+            Text(
+              _errorMessage!,
+              style: TextStyle(color: theme.colorScheme.error),
+              textAlign: TextAlign.center,
+            ),
+          ],
+          const SizedBox(height: AppTokens.spacingXl),
+          if (!_connected) ...[
+            ElevatedButton.icon(
+              onPressed: _loading ? null : _openIntegrations,
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: Text(l10n.openCursorIntegrations),
+            ),
+            const SizedBox(height: AppTokens.spacingSm),
+            OutlinedButton(
+              onPressed: _loading ? null : _check,
+              child: _loading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.checkGitAgain),
+            ),
+          ] else
+            OutlinedButton(
+              onPressed: _loading ? null : _check,
+              child: Text(l10n.checkGitAgain),
+            ),
+        ],
+      ),
     );
   }
 }

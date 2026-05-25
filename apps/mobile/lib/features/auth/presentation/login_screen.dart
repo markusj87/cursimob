@@ -1,6 +1,8 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/design/widgets/auth_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,53 +43,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ref.invalidate(userProfileProvider);
       final profile = await ref.read(authRepositoryProvider).me();
       final step = profile.valueOrNull?.onboardingStep ?? 0;
-      if (step < 4) {
-        context.go('/onboarding');
-      } else {
-        context.go('/sessions');
-      }
+      if (!mounted) return;
+      context.go(step < 4 ? '/onboarding' : '/sessions');
       return;
     }
-    setState(() => _error = result.errorOrNull?.message ?? context.l10n.errorGeneric);
+    setState(
+      () =>
+          _error = result.errorOrNull?.message ?? context.l10n.errorGeneric,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.login)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppTokens.spacingXl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
+
+    return AuthShell(
+      title: l10n.login,
+      subtitle: l10n.loginSubtitle,
+      actions: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            TextField(
-              controller: _emailController,
-              decoration: InputDecoration(labelText: l10n.email),
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-            ),
-            const SizedBox(height: AppTokens.spacingLg),
-            TextField(
-              controller: _passwordController,
-              decoration: InputDecoration(labelText: l10n.password),
-              obscureText: true,
-              autofillHints: const [AutofillHints.password],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppTokens.spacingMd),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
-            const SizedBox(height: AppTokens.spacingXl),
-            ElevatedButton(
-              onPressed: _loading ? null : _submit,
-              child: _loading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.login),
+            Text(
+              l10n.loginCta,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: ext.textSecondary,
+              ),
             ),
             TextButton(
               onPressed: () => context.push('/register'),
@@ -95,7 +78,71 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ],
         ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _emailController,
+            decoration: InputDecoration(
+              labelText: l10n.email,
+              prefixIcon: const Icon(Icons.alternate_email_rounded, size: 20),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+          ),
+          const SizedBox(height: AppTokens.spacingMd),
+          TextField(
+            controller: _passwordController,
+            decoration: InputDecoration(
+              labelText: l10n.password,
+              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+            ),
+            obscureText: true,
+            autofillHints: const [AutofillHints.password],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: AppTokens.spacingMd),
+            _ErrorText(_error!),
+          ],
+          const SizedBox(height: AppTokens.spacingXl),
+          ElevatedButton(
+            onPressed: _loading ? null : _submit,
+            child: _loading
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.login),
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _ErrorText extends StatelessWidget {
+  const _ErrorText(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Icon(Icons.error_outline_rounded, size: 16, color: theme.colorScheme.error),
+        const SizedBox(width: AppTokens.spacingSm),
+        Expanded(
+          child: Text(
+            message,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

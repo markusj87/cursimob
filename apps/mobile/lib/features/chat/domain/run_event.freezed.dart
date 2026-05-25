@@ -1157,7 +1157,7 @@ $RunEventCopyWith<$Res> get event {
 /// @nodoc
 mixin _$Agent {
 
- String get id; String get title; String get repoUrl; String get baseBranch; String get defaultModel; String get defaultMode; DateTime get createdAt; String? get cursorAgentId; DateTime? get archivedAt;
+ String get id; String get title; String get repoUrl; String get baseBranch; String get defaultModel; String get defaultMode; DateTime get createdAt; List<ModelParameterValue> get defaultParams; String? get cursorAgentId; DateTime? get archivedAt;
 /// Create a copy of Agent
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1170,16 +1170,16 @@ $AgentCopyWith<Agent> get copyWith => _$AgentCopyWithImpl<Agent>(this as Agent, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Agent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.repoUrl, repoUrl) || other.repoUrl == repoUrl)&&(identical(other.baseBranch, baseBranch) || other.baseBranch == baseBranch)&&(identical(other.defaultModel, defaultModel) || other.defaultModel == defaultModel)&&(identical(other.defaultMode, defaultMode) || other.defaultMode == defaultMode)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cursorAgentId, cursorAgentId) || other.cursorAgentId == cursorAgentId)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Agent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.repoUrl, repoUrl) || other.repoUrl == repoUrl)&&(identical(other.baseBranch, baseBranch) || other.baseBranch == baseBranch)&&(identical(other.defaultModel, defaultModel) || other.defaultModel == defaultModel)&&(identical(other.defaultMode, defaultMode) || other.defaultMode == defaultMode)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other.defaultParams, defaultParams)&&(identical(other.cursorAgentId, cursorAgentId) || other.cursorAgentId == cursorAgentId)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,repoUrl,baseBranch,defaultModel,defaultMode,createdAt,cursorAgentId,archivedAt);
+int get hashCode => Object.hash(runtimeType,id,title,repoUrl,baseBranch,defaultModel,defaultMode,createdAt,const DeepCollectionEquality().hash(defaultParams),cursorAgentId,archivedAt);
 
 @override
 String toString() {
-  return 'Agent(id: $id, title: $title, repoUrl: $repoUrl, baseBranch: $baseBranch, defaultModel: $defaultModel, defaultMode: $defaultMode, createdAt: $createdAt, cursorAgentId: $cursorAgentId, archivedAt: $archivedAt)';
+  return 'Agent(id: $id, title: $title, repoUrl: $repoUrl, baseBranch: $baseBranch, defaultModel: $defaultModel, defaultMode: $defaultMode, createdAt: $createdAt, defaultParams: $defaultParams, cursorAgentId: $cursorAgentId, archivedAt: $archivedAt)';
 }
 
 
@@ -1190,7 +1190,7 @@ abstract mixin class $AgentCopyWith<$Res>  {
   factory $AgentCopyWith(Agent value, $Res Function(Agent) _then) = _$AgentCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, String repoUrl, String baseBranch, String defaultModel, String defaultMode, DateTime createdAt, String? cursorAgentId, DateTime? archivedAt
+ String id, String title, String repoUrl, String baseBranch, String defaultModel, String defaultMode, DateTime createdAt, List<ModelParameterValue> defaultParams, String? cursorAgentId, DateTime? archivedAt
 });
 
 
@@ -1207,7 +1207,7 @@ class _$AgentCopyWithImpl<$Res>
 
 /// Create a copy of Agent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? repoUrl = null,Object? baseBranch = null,Object? defaultModel = null,Object? defaultMode = null,Object? createdAt = null,Object? cursorAgentId = freezed,Object? archivedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? repoUrl = null,Object? baseBranch = null,Object? defaultModel = null,Object? defaultMode = null,Object? createdAt = null,Object? defaultParams = null,Object? cursorAgentId = freezed,Object? archivedAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -1216,7 +1216,8 @@ as String,baseBranch: null == baseBranch ? _self.baseBranch : baseBranch // igno
 as String,defaultModel: null == defaultModel ? _self.defaultModel : defaultModel // ignore: cast_nullable_to_non_nullable
 as String,defaultMode: null == defaultMode ? _self.defaultMode : defaultMode // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,cursorAgentId: freezed == cursorAgentId ? _self.cursorAgentId : cursorAgentId // ignore: cast_nullable_to_non_nullable
+as DateTime,defaultParams: null == defaultParams ? _self.defaultParams : defaultParams // ignore: cast_nullable_to_non_nullable
+as List<ModelParameterValue>,cursorAgentId: freezed == cursorAgentId ? _self.cursorAgentId : cursorAgentId // ignore: cast_nullable_to_non_nullable
 as String?,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
@@ -1303,10 +1304,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String repoUrl,  String baseBranch,  String defaultModel,  String defaultMode,  DateTime createdAt,  String? cursorAgentId,  DateTime? archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String repoUrl,  String baseBranch,  String defaultModel,  String defaultMode,  DateTime createdAt,  List<ModelParameterValue> defaultParams,  String? cursorAgentId,  DateTime? archivedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Agent() when $default != null:
-return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaultModel,_that.defaultMode,_that.createdAt,_that.cursorAgentId,_that.archivedAt);case _:
+return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaultModel,_that.defaultMode,_that.createdAt,_that.defaultParams,_that.cursorAgentId,_that.archivedAt);case _:
   return orElse();
 
 }
@@ -1324,10 +1325,10 @@ return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaul
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String repoUrl,  String baseBranch,  String defaultModel,  String defaultMode,  DateTime createdAt,  String? cursorAgentId,  DateTime? archivedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String repoUrl,  String baseBranch,  String defaultModel,  String defaultMode,  DateTime createdAt,  List<ModelParameterValue> defaultParams,  String? cursorAgentId,  DateTime? archivedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Agent():
-return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaultModel,_that.defaultMode,_that.createdAt,_that.cursorAgentId,_that.archivedAt);case _:
+return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaultModel,_that.defaultMode,_that.createdAt,_that.defaultParams,_that.cursorAgentId,_that.archivedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1344,10 +1345,10 @@ return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaul
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String repoUrl,  String baseBranch,  String defaultModel,  String defaultMode,  DateTime createdAt,  String? cursorAgentId,  DateTime? archivedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String repoUrl,  String baseBranch,  String defaultModel,  String defaultMode,  DateTime createdAt,  List<ModelParameterValue> defaultParams,  String? cursorAgentId,  DateTime? archivedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Agent() when $default != null:
-return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaultModel,_that.defaultMode,_that.createdAt,_that.cursorAgentId,_that.archivedAt);case _:
+return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaultModel,_that.defaultMode,_that.createdAt,_that.defaultParams,_that.cursorAgentId,_that.archivedAt);case _:
   return null;
 
 }
@@ -1359,7 +1360,7 @@ return $default(_that.id,_that.title,_that.repoUrl,_that.baseBranch,_that.defaul
 @JsonSerializable()
 
 class _Agent implements Agent {
-  const _Agent({required this.id, required this.title, required this.repoUrl, required this.baseBranch, required this.defaultModel, required this.defaultMode, required this.createdAt, this.cursorAgentId, this.archivedAt});
+  const _Agent({required this.id, required this.title, required this.repoUrl, required this.baseBranch, required this.defaultModel, required this.defaultMode, required this.createdAt, final  List<ModelParameterValue> defaultParams = const [], this.cursorAgentId, this.archivedAt}): _defaultParams = defaultParams;
   factory _Agent.fromJson(Map<String, dynamic> json) => _$AgentFromJson(json);
 
 @override final  String id;
@@ -1369,6 +1370,13 @@ class _Agent implements Agent {
 @override final  String defaultModel;
 @override final  String defaultMode;
 @override final  DateTime createdAt;
+ final  List<ModelParameterValue> _defaultParams;
+@override@JsonKey() List<ModelParameterValue> get defaultParams {
+  if (_defaultParams is EqualUnmodifiableListView) return _defaultParams;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_defaultParams);
+}
+
 @override final  String? cursorAgentId;
 @override final  DateTime? archivedAt;
 
@@ -1385,16 +1393,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Agent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.repoUrl, repoUrl) || other.repoUrl == repoUrl)&&(identical(other.baseBranch, baseBranch) || other.baseBranch == baseBranch)&&(identical(other.defaultModel, defaultModel) || other.defaultModel == defaultModel)&&(identical(other.defaultMode, defaultMode) || other.defaultMode == defaultMode)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cursorAgentId, cursorAgentId) || other.cursorAgentId == cursorAgentId)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Agent&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.repoUrl, repoUrl) || other.repoUrl == repoUrl)&&(identical(other.baseBranch, baseBranch) || other.baseBranch == baseBranch)&&(identical(other.defaultModel, defaultModel) || other.defaultModel == defaultModel)&&(identical(other.defaultMode, defaultMode) || other.defaultMode == defaultMode)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&const DeepCollectionEquality().equals(other._defaultParams, _defaultParams)&&(identical(other.cursorAgentId, cursorAgentId) || other.cursorAgentId == cursorAgentId)&&(identical(other.archivedAt, archivedAt) || other.archivedAt == archivedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,title,repoUrl,baseBranch,defaultModel,defaultMode,createdAt,cursorAgentId,archivedAt);
+int get hashCode => Object.hash(runtimeType,id,title,repoUrl,baseBranch,defaultModel,defaultMode,createdAt,const DeepCollectionEquality().hash(_defaultParams),cursorAgentId,archivedAt);
 
 @override
 String toString() {
-  return 'Agent(id: $id, title: $title, repoUrl: $repoUrl, baseBranch: $baseBranch, defaultModel: $defaultModel, defaultMode: $defaultMode, createdAt: $createdAt, cursorAgentId: $cursorAgentId, archivedAt: $archivedAt)';
+  return 'Agent(id: $id, title: $title, repoUrl: $repoUrl, baseBranch: $baseBranch, defaultModel: $defaultModel, defaultMode: $defaultMode, createdAt: $createdAt, defaultParams: $defaultParams, cursorAgentId: $cursorAgentId, archivedAt: $archivedAt)';
 }
 
 
@@ -1405,7 +1413,7 @@ abstract mixin class _$AgentCopyWith<$Res> implements $AgentCopyWith<$Res> {
   factory _$AgentCopyWith(_Agent value, $Res Function(_Agent) _then) = __$AgentCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, String repoUrl, String baseBranch, String defaultModel, String defaultMode, DateTime createdAt, String? cursorAgentId, DateTime? archivedAt
+ String id, String title, String repoUrl, String baseBranch, String defaultModel, String defaultMode, DateTime createdAt, List<ModelParameterValue> defaultParams, String? cursorAgentId, DateTime? archivedAt
 });
 
 
@@ -1422,7 +1430,7 @@ class __$AgentCopyWithImpl<$Res>
 
 /// Create a copy of Agent
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? repoUrl = null,Object? baseBranch = null,Object? defaultModel = null,Object? defaultMode = null,Object? createdAt = null,Object? cursorAgentId = freezed,Object? archivedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? repoUrl = null,Object? baseBranch = null,Object? defaultModel = null,Object? defaultMode = null,Object? createdAt = null,Object? defaultParams = null,Object? cursorAgentId = freezed,Object? archivedAt = freezed,}) {
   return _then(_Agent(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -1431,7 +1439,8 @@ as String,baseBranch: null == baseBranch ? _self.baseBranch : baseBranch // igno
 as String,defaultModel: null == defaultModel ? _self.defaultModel : defaultModel // ignore: cast_nullable_to_non_nullable
 as String,defaultMode: null == defaultMode ? _self.defaultMode : defaultMode // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,cursorAgentId: freezed == cursorAgentId ? _self.cursorAgentId : cursorAgentId // ignore: cast_nullable_to_non_nullable
+as DateTime,defaultParams: null == defaultParams ? _self._defaultParams : defaultParams // ignore: cast_nullable_to_non_nullable
+as List<ModelParameterValue>,cursorAgentId: freezed == cursorAgentId ? _self.cursorAgentId : cursorAgentId // ignore: cast_nullable_to_non_nullable
 as String?,archivedAt: freezed == archivedAt ? _self.archivedAt : archivedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
@@ -1442,9 +1451,553 @@ as DateTime?,
 
 
 /// @nodoc
+mixin _$ModelParameterValue {
+
+ String get value; String? get id; String? get displayName;
+/// Create a copy of ModelParameterValue
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ModelParameterValueCopyWith<ModelParameterValue> get copyWith => _$ModelParameterValueCopyWithImpl<ModelParameterValue>(this as ModelParameterValue, _$identity);
+
+  /// Serializes this ModelParameterValue to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModelParameterValue&&(identical(other.value, value) || other.value == value)&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,value,id,displayName);
+
+@override
+String toString() {
+  return 'ModelParameterValue(value: $value, id: $id, displayName: $displayName)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ModelParameterValueCopyWith<$Res>  {
+  factory $ModelParameterValueCopyWith(ModelParameterValue value, $Res Function(ModelParameterValue) _then) = _$ModelParameterValueCopyWithImpl;
+@useResult
+$Res call({
+ String value, String? id, String? displayName
+});
+
+
+
+
+}
+/// @nodoc
+class _$ModelParameterValueCopyWithImpl<$Res>
+    implements $ModelParameterValueCopyWith<$Res> {
+  _$ModelParameterValueCopyWithImpl(this._self, this._then);
+
+  final ModelParameterValue _self;
+  final $Res Function(ModelParameterValue) _then;
+
+/// Create a copy of ModelParameterValue
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? value = null,Object? id = freezed,Object? displayName = freezed,}) {
+  return _then(_self.copyWith(
+value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as String,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String?,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ModelParameterValue].
+extension ModelParameterValuePatterns on ModelParameterValue {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ModelParameterValue value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ModelParameterValue() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ModelParameterValue value)  $default,){
+final _that = this;
+switch (_that) {
+case _ModelParameterValue():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ModelParameterValue value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ModelParameterValue() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String value,  String? id,  String? displayName)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ModelParameterValue() when $default != null:
+return $default(_that.value,_that.id,_that.displayName);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String value,  String? id,  String? displayName)  $default,) {final _that = this;
+switch (_that) {
+case _ModelParameterValue():
+return $default(_that.value,_that.id,_that.displayName);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String value,  String? id,  String? displayName)?  $default,) {final _that = this;
+switch (_that) {
+case _ModelParameterValue() when $default != null:
+return $default(_that.value,_that.id,_that.displayName);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ModelParameterValue implements ModelParameterValue {
+  const _ModelParameterValue({required this.value, this.id, this.displayName});
+  factory _ModelParameterValue.fromJson(Map<String, dynamic> json) => _$ModelParameterValueFromJson(json);
+
+@override final  String value;
+@override final  String? id;
+@override final  String? displayName;
+
+/// Create a copy of ModelParameterValue
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ModelParameterValueCopyWith<_ModelParameterValue> get copyWith => __$ModelParameterValueCopyWithImpl<_ModelParameterValue>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ModelParameterValueToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ModelParameterValue&&(identical(other.value, value) || other.value == value)&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,value,id,displayName);
+
+@override
+String toString() {
+  return 'ModelParameterValue(value: $value, id: $id, displayName: $displayName)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ModelParameterValueCopyWith<$Res> implements $ModelParameterValueCopyWith<$Res> {
+  factory _$ModelParameterValueCopyWith(_ModelParameterValue value, $Res Function(_ModelParameterValue) _then) = __$ModelParameterValueCopyWithImpl;
+@override @useResult
+$Res call({
+ String value, String? id, String? displayName
+});
+
+
+
+
+}
+/// @nodoc
+class __$ModelParameterValueCopyWithImpl<$Res>
+    implements _$ModelParameterValueCopyWith<$Res> {
+  __$ModelParameterValueCopyWithImpl(this._self, this._then);
+
+  final _ModelParameterValue _self;
+  final $Res Function(_ModelParameterValue) _then;
+
+/// Create a copy of ModelParameterValue
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? value = null,Object? id = freezed,Object? displayName = freezed,}) {
+  return _then(_ModelParameterValue(
+value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as String,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String?,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ModelParameterDefinition {
+
+ String get id; String? get displayName; List<ModelParameterValue> get values;
+/// Create a copy of ModelParameterDefinition
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ModelParameterDefinitionCopyWith<ModelParameterDefinition> get copyWith => _$ModelParameterDefinitionCopyWithImpl<ModelParameterDefinition>(this as ModelParameterDefinition, _$identity);
+
+  /// Serializes this ModelParameterDefinition to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModelParameterDefinition&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&const DeepCollectionEquality().equals(other.values, values));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,displayName,const DeepCollectionEquality().hash(values));
+
+@override
+String toString() {
+  return 'ModelParameterDefinition(id: $id, displayName: $displayName, values: $values)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ModelParameterDefinitionCopyWith<$Res>  {
+  factory $ModelParameterDefinitionCopyWith(ModelParameterDefinition value, $Res Function(ModelParameterDefinition) _then) = _$ModelParameterDefinitionCopyWithImpl;
+@useResult
+$Res call({
+ String id, String? displayName, List<ModelParameterValue> values
+});
+
+
+
+
+}
+/// @nodoc
+class _$ModelParameterDefinitionCopyWithImpl<$Res>
+    implements $ModelParameterDefinitionCopyWith<$Res> {
+  _$ModelParameterDefinitionCopyWithImpl(this._self, this._then);
+
+  final ModelParameterDefinition _self;
+  final $Res Function(ModelParameterDefinition) _then;
+
+/// Create a copy of ModelParameterDefinition
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = freezed,Object? values = null,}) {
+  return _then(_self.copyWith(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String?,values: null == values ? _self.values : values // ignore: cast_nullable_to_non_nullable
+as List<ModelParameterValue>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ModelParameterDefinition].
+extension ModelParameterDefinitionPatterns on ModelParameterDefinition {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ModelParameterDefinition value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ModelParameterDefinition() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ModelParameterDefinition value)  $default,){
+final _that = this;
+switch (_that) {
+case _ModelParameterDefinition():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ModelParameterDefinition value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ModelParameterDefinition() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String? displayName,  List<ModelParameterValue> values)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ModelParameterDefinition() when $default != null:
+return $default(_that.id,_that.displayName,_that.values);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String? displayName,  List<ModelParameterValue> values)  $default,) {final _that = this;
+switch (_that) {
+case _ModelParameterDefinition():
+return $default(_that.id,_that.displayName,_that.values);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String? displayName,  List<ModelParameterValue> values)?  $default,) {final _that = this;
+switch (_that) {
+case _ModelParameterDefinition() when $default != null:
+return $default(_that.id,_that.displayName,_that.values);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ModelParameterDefinition implements ModelParameterDefinition {
+  const _ModelParameterDefinition({required this.id, this.displayName, final  List<ModelParameterValue> values = const []}): _values = values;
+  factory _ModelParameterDefinition.fromJson(Map<String, dynamic> json) => _$ModelParameterDefinitionFromJson(json);
+
+@override final  String id;
+@override final  String? displayName;
+ final  List<ModelParameterValue> _values;
+@override@JsonKey() List<ModelParameterValue> get values {
+  if (_values is EqualUnmodifiableListView) return _values;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_values);
+}
+
+
+/// Create a copy of ModelParameterDefinition
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ModelParameterDefinitionCopyWith<_ModelParameterDefinition> get copyWith => __$ModelParameterDefinitionCopyWithImpl<_ModelParameterDefinition>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ModelParameterDefinitionToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ModelParameterDefinition&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&const DeepCollectionEquality().equals(other._values, _values));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,id,displayName,const DeepCollectionEquality().hash(_values));
+
+@override
+String toString() {
+  return 'ModelParameterDefinition(id: $id, displayName: $displayName, values: $values)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ModelParameterDefinitionCopyWith<$Res> implements $ModelParameterDefinitionCopyWith<$Res> {
+  factory _$ModelParameterDefinitionCopyWith(_ModelParameterDefinition value, $Res Function(_ModelParameterDefinition) _then) = __$ModelParameterDefinitionCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String? displayName, List<ModelParameterValue> values
+});
+
+
+
+
+}
+/// @nodoc
+class __$ModelParameterDefinitionCopyWithImpl<$Res>
+    implements _$ModelParameterDefinitionCopyWith<$Res> {
+  __$ModelParameterDefinitionCopyWithImpl(this._self, this._then);
+
+  final _ModelParameterDefinition _self;
+  final $Res Function(_ModelParameterDefinition) _then;
+
+/// Create a copy of ModelParameterDefinition
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = freezed,Object? values = null,}) {
+  return _then(_ModelParameterDefinition(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,displayName: freezed == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String?,values: null == values ? _self._values : values // ignore: cast_nullable_to_non_nullable
+as List<ModelParameterValue>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$ModelItem {
 
- String get id; String get displayName; String? get description;
+ String get id; String get displayName; String? get description; List<ModelParameterDefinition> get parameters;
 /// Create a copy of ModelItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1457,16 +2010,16 @@ $ModelItemCopyWith<ModelItem> get copyWith => _$ModelItemCopyWithImpl<ModelItem>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModelItem&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.description, description) || other.description == description));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ModelItem&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other.parameters, parameters));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,description);
+int get hashCode => Object.hash(runtimeType,id,displayName,description,const DeepCollectionEquality().hash(parameters));
 
 @override
 String toString() {
-  return 'ModelItem(id: $id, displayName: $displayName, description: $description)';
+  return 'ModelItem(id: $id, displayName: $displayName, description: $description, parameters: $parameters)';
 }
 
 
@@ -1477,7 +2030,7 @@ abstract mixin class $ModelItemCopyWith<$Res>  {
   factory $ModelItemCopyWith(ModelItem value, $Res Function(ModelItem) _then) = _$ModelItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String displayName, String? description
+ String id, String displayName, String? description, List<ModelParameterDefinition> parameters
 });
 
 
@@ -1494,12 +2047,13 @@ class _$ModelItemCopyWithImpl<$Res>
 
 /// Create a copy of ModelItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? description = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? description = freezed,Object? parameters = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,parameters: null == parameters ? _self.parameters : parameters // ignore: cast_nullable_to_non_nullable
+as List<ModelParameterDefinition>,
   ));
 }
 
@@ -1584,10 +2138,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String displayName,  String? description)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String displayName,  String? description,  List<ModelParameterDefinition> parameters)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ModelItem() when $default != null:
-return $default(_that.id,_that.displayName,_that.description);case _:
+return $default(_that.id,_that.displayName,_that.description,_that.parameters);case _:
   return orElse();
 
 }
@@ -1605,10 +2159,10 @@ return $default(_that.id,_that.displayName,_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String displayName,  String? description)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String displayName,  String? description,  List<ModelParameterDefinition> parameters)  $default,) {final _that = this;
 switch (_that) {
 case _ModelItem():
-return $default(_that.id,_that.displayName,_that.description);case _:
+return $default(_that.id,_that.displayName,_that.description,_that.parameters);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1625,10 +2179,10 @@ return $default(_that.id,_that.displayName,_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String displayName,  String? description)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String displayName,  String? description,  List<ModelParameterDefinition> parameters)?  $default,) {final _that = this;
 switch (_that) {
 case _ModelItem() when $default != null:
-return $default(_that.id,_that.displayName,_that.description);case _:
+return $default(_that.id,_that.displayName,_that.description,_that.parameters);case _:
   return null;
 
 }
@@ -1640,12 +2194,19 @@ return $default(_that.id,_that.displayName,_that.description);case _:
 @JsonSerializable()
 
 class _ModelItem implements ModelItem {
-  const _ModelItem({required this.id, required this.displayName, this.description});
+  const _ModelItem({required this.id, required this.displayName, this.description, final  List<ModelParameterDefinition> parameters = const []}): _parameters = parameters;
   factory _ModelItem.fromJson(Map<String, dynamic> json) => _$ModelItemFromJson(json);
 
 @override final  String id;
 @override final  String displayName;
 @override final  String? description;
+ final  List<ModelParameterDefinition> _parameters;
+@override@JsonKey() List<ModelParameterDefinition> get parameters {
+  if (_parameters is EqualUnmodifiableListView) return _parameters;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_parameters);
+}
+
 
 /// Create a copy of ModelItem
 /// with the given fields replaced by the non-null parameter values.
@@ -1660,16 +2221,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ModelItem&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.description, description) || other.description == description));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ModelItem&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.description, description) || other.description == description)&&const DeepCollectionEquality().equals(other._parameters, _parameters));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,description);
+int get hashCode => Object.hash(runtimeType,id,displayName,description,const DeepCollectionEquality().hash(_parameters));
 
 @override
 String toString() {
-  return 'ModelItem(id: $id, displayName: $displayName, description: $description)';
+  return 'ModelItem(id: $id, displayName: $displayName, description: $description, parameters: $parameters)';
 }
 
 
@@ -1680,7 +2241,7 @@ abstract mixin class _$ModelItemCopyWith<$Res> implements $ModelItemCopyWith<$Re
   factory _$ModelItemCopyWith(_ModelItem value, $Res Function(_ModelItem) _then) = __$ModelItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String displayName, String? description
+ String id, String displayName, String? description, List<ModelParameterDefinition> parameters
 });
 
 
@@ -1697,12 +2258,13 @@ class __$ModelItemCopyWithImpl<$Res>
 
 /// Create a copy of ModelItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? description = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? description = freezed,Object? parameters = null,}) {
   return _then(_ModelItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,parameters: null == parameters ? _self._parameters : parameters // ignore: cast_nullable_to_non_nullable
+as List<ModelParameterDefinition>,
   ));
 }
 

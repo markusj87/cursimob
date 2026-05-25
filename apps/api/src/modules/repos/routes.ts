@@ -1,8 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError } from "../../lib/auth-middleware.js";
+import { listGitHubBranches, parseGitHubRepoUrl } from "../../lib/github-branches.js";
 
 const REPOS_CACHE_TTL = 60;
+const BRANCHES_CACHE_TTL = 300;
 
 /** Lists connected GitHub repositories via Cursor SDK. */
 export async function registerReposRoutes(
@@ -83,6 +85,49 @@ export async function registerReposRoutes(
         });
       }
       return { connected: result.value.length > 0 };
+    },
+  );
+
+  app.get(
+    "/v1/me/repos/branches",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const url = (request.query as { url?: string }).url?.trim();
+      if (!url) {
+        return sendError(reply, 400, {
+          code: "validation_error",
+          message: "Query parameter url is required",
+          retryable: false,
+        });
+      }
+      if (!parseGitHubRepoUrl(url)) {
+        return sendError(reply, 400, {
+          code: "validation_error",
+          message: "Only github.com repository URLs are supported",
+          retryable: false,
+        });
+      }
+
+      const cacheKey = `branches:v2:${request.userId}:${url}`;
+      const cached = await deps.redis.get(cacheKey);
+      if (cached) {
+        return JSON.parse(cached) as {
+          items: string[];
+          defaultBranch: string | null;
+          manualEntry: boolean;
+        };
+      }
+
+      const branches = await listGitHubBranches(url);
+      await deps.redis.setex(
+        cacheKey,
+        BRANCHES_CACHE_TTL,
+        JSON.stringify(branches),
+      );
+      return branches;
     },
   );
 }

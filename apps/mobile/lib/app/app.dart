@@ -12,15 +12,17 @@ class CursimobApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // When the user profile loads from backend, only hydrate local preferences
+    // if the user hasn't explicitly chosen something locally yet.
     ref.listen<AsyncValue<UserProfile?>>(userProfileProvider, (_, next) {
-      next.whenData((profile) {
+      next.whenData((profile) async {
         if (profile == null) return;
         final localeCode = profile.locale;
-        if (localeCode == 'en' || localeCode == 'sv') {
-          ref.read(localeProvider.notifier).state = Locale(localeCode);
+        final currentLocale = ref.read(localeProvider);
+        if (currentLocale == null &&
+            (localeCode == 'en' || localeCode == 'sv')) {
+          await ref.read(localeProvider.notifier).set(Locale(localeCode));
         }
-        ref.read(themeModeProvider.notifier).state =
-            profile.theme == 'light' ? ThemeMode.light : ThemeMode.dark;
       });
     });
 

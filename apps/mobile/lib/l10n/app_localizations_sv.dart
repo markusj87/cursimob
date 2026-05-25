@@ -47,10 +47,28 @@ class AppLocalizationsSv extends AppLocalizations {
   String get save => 'Spara';
 
   @override
+  String get apply => 'Använd';
+
+  @override
+  String get cancel => 'Avbryt';
+
+  @override
+  String get done => 'Klar';
+
+  @override
   String get sessions => 'Sessioner';
 
   @override
+  String get sessionsSubtitle => 'Dina Cursor-molnagentsessioner';
+
+  @override
   String get newSession => 'Ny session';
+
+  @override
+  String get newSessionShort => 'Ny';
+
+  @override
+  String get searchSessions => 'Sök sessioner';
 
   @override
   String get chat => 'Chatt';
@@ -80,6 +98,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingStep4 => 'Välj repo och branch';
 
   @override
+  String onboardingStepCount(int current, int total) {
+    return 'Steg $current av $total';
+  }
+
+  @override
   String get onboardingNext => 'Fortsätt';
 
   @override
@@ -87,6 +110,13 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get onboardingFinish => 'Slutför';
+
+  @override
+  String get onboardingWelcome => 'Välkommen ombord';
+
+  @override
+  String get onboardingWelcomeBody =>
+      'Vi går igenom tre snabba steg så att du kan starta din första molnsession.';
 
   @override
   String get reconnectGit => 'Återanslut GitHub';
@@ -104,10 +134,38 @@ class AppLocalizationsSv extends AppLocalizations {
   String get selectBranch => 'Välj branch';
 
   @override
+  String get searchRepos => 'Sök repositories';
+
+  @override
+  String get noRepoMatches => 'Inga repositories matchar sökningen';
+
+  @override
+  String get searchBranches => 'Sök branches';
+
+  @override
+  String get noBranchMatches => 'Inga branches matchar sökningen';
+
+  @override
+  String get branchManualHint => 't.ex. main';
+
+  @override
+  String get branchName => 'Branch-namn';
+
+  @override
+  String get branchesLoadFailed =>
+      'Kunde inte hämta branches automatiskt. Skriv branch-namnet nedan.';
+
+  @override
   String get usage => 'Användning';
 
   @override
+  String get usageSubtitle => 'Förbrukade tokens och körstatistik';
+
+  @override
   String get budget => 'Budget';
+
+  @override
+  String get budgetHint => 'Vi varnar dig när du når taket.';
 
   @override
   String get tokenCeiling => 'Token-tak';
@@ -148,16 +206,43 @@ class AppLocalizationsSv extends AppLocalizations {
   String get logout => 'Logga ut';
 
   @override
-  String get welcome => 'Välkommen till cursimob';
+  String get welcome => 'Kör Cursor-agenter var som helst';
 
   @override
-  String get welcomeSubtitle => 'Kör Cursor-molnagenter från mobilen';
+  String get welcomeSubtitle =>
+      'Starta molnsessioner, granska diffar och skeppa PR:er direkt från mobilen.';
+
+  @override
+  String get loginSubtitle => 'Välkommen tillbaka.';
+
+  @override
+  String get registerSubtitle => 'Skapa ditt cursimob-konto.';
+
+  @override
+  String get loginCta => 'Inget konto?';
+
+  @override
+  String get registerCta => 'Har du redan ett konto?';
 
   @override
   String get noSessions => 'Inga sessioner ännu';
 
   @override
+  String get noSessionsBody =>
+      'Starta en ny session för att skicka din första prompt till en Cursor-molnagent.';
+
+  @override
   String get modelPicker => 'Modell';
+
+  @override
+  String get modelAuto => 'Auto';
+
+  @override
+  String get modelAutoDescription =>
+      'Låt Cursor välja bästa modell för prompten.';
+
+  @override
+  String get modelParameters => 'Inställningar';
 
   @override
   String get statusQueued => 'I kö';
@@ -172,7 +257,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String get statusError => 'Fel';
 
   @override
-  String get composerHint => 'Fråga agenten…';
+  String get statusIdle => 'Vilar';
+
+  @override
+  String get composerHint => 'Skriv till din agent…';
+
+  @override
+  String get chatEmptyTitle => 'Fråga vad som helst';
+
+  @override
+  String get chatEmptyBody =>
+      'Beskriv vad du vill att agenten ska göra. Den läser kod, redigerar filer och öppnar PR:er.';
 
   @override
   String get tokensIn => 'Tokens in';
@@ -190,6 +285,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String get gitConnected => 'GitHub ansluten';
 
   @override
+  String get gitConnectHelp =>
+      'GitHub kopplas på ditt Cursor-konto på cursor.com — inte i den här appen. Cloud agents klonar repos via den Cursor-kopplingen.';
+
+  @override
+  String get gitConnectHint =>
+      'Koppla GitHub i Cursor och tryck sedan Kontrollera igen.';
+
+  @override
+  String get openCursorIntegrations => 'Öppna Cursor-inställningar';
+
+  @override
+  String get checkGitAgain => 'Kontrollera igen';
+
+  @override
   String get streamDisconnected => 'Anslutningen bröts. Tryck försök igen.';
 
   @override
@@ -203,4 +312,73 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get learnMore => 'Läs mer';
+
+  @override
+  String get settings => 'Inställningar';
+
+  @override
+  String get settingsAppearance => 'Utseende';
+
+  @override
+  String get settingsAccount => 'Konto';
+
+  @override
+  String get settingsPreferences => 'Inställningar';
+
+  @override
+  String get settingsAbout => 'Om';
+
+  @override
+  String get settingsTheme => 'Tema';
+
+  @override
+  String get settingsThemeSystem => 'Följ systemet';
+
+  @override
+  String get settingsThemeLight => 'Ljust';
+
+  @override
+  String get settingsThemeDark => 'Mörkt';
+
+  @override
+  String get settingsLanguage => 'Språk';
+
+  @override
+  String get settingsCursorKey => 'Cursor API-nyckel';
+
+  @override
+  String get settingsCursorKeySubtitle => 'Hantera nyckeln som kör agenter';
+
+  @override
+  String get settingsUsage => 'Användning & budget';
+
+  @override
+  String get settingsUsageSubtitle => 'Förbrukade tokens och budgetkontroller';
+
+  @override
+  String get settingsLogoutTitle => 'Logga ut';
+
+  @override
+  String get settingsLogoutSubtitle => 'Logga ut från den här enheten';
+
+  @override
+  String get settingsAppVersion => 'Appversion';
+
+  @override
+  String get settingsLegal => 'Juridiskt';
+
+  @override
+  String get settingsPrivacy => 'Integritetspolicy';
+
+  @override
+  String get settingsTerms => 'Användarvillkor';
+
+  @override
+  String get viewAll => 'Visa alla';
+
+  @override
+  String get agentsRecent => 'Senaste';
+
+  @override
+  String get agentsAll => 'Alla sessioner';
 }

@@ -77,8 +77,12 @@ class ChatController extends StateNotifier<ChatState> {
     if (result.isErr) return;
     final agent = result.valueOrNull;
     if (agent == null) return;
+    final defaultModel = agent.defaultModel.isNotEmpty
+        ? agent.defaultModel
+        : null;
     state = state.copyWith(
-      selectedModelId: agent.defaultModel.isNotEmpty ? agent.defaultModel : null,
+      selectedModelId: defaultModel,
+      selectedParams: agent.defaultParams,
       mode: agent.defaultMode,
     );
   }
@@ -159,6 +163,7 @@ class ChatController extends StateNotifier<ChatState> {
       agentId: agentId,
       prompt: prompt,
       model: state.selectedModelId,
+      params: state.selectedParams,
       mode: state.mode,
       idempotencyKey: idempotencyKey,
     );
@@ -377,7 +382,17 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   void selectModel(String? modelId) {
-    state = state.copyWith(selectedModelId: modelId);
+    state = state.copyWith(selectedModelId: modelId, selectedParams: const []);
+  }
+
+  void selectModelWithParams(
+    String? modelId,
+    List<ModelParameterValue> params,
+  ) {
+    state = state.copyWith(
+      selectedModelId: modelId,
+      selectedParams: List.unmodifiable(params),
+    );
   }
 
   void applyTestEvent(RunEvent event) => _applyEvent(event);
@@ -388,6 +403,8 @@ class ChatController extends StateNotifier<ChatState> {
     super.dispose();
   }
 }
+
+const _unset = Object();
 
 class ChatState {
   const ChatState({
@@ -411,6 +428,7 @@ class ChatState {
     this.errorHelpUrl,
     this.models = const [],
     this.selectedModelId,
+    this.selectedParams = const [],
     this.lastSeq = 0,
     this.streamDisconnected = false,
     this.streamReconnecting = false,
@@ -436,6 +454,7 @@ class ChatState {
   final String? errorHelpUrl;
   final List<ModelItem> models;
   final String? selectedModelId;
+  final List<ModelParameterValue> selectedParams;
   final int lastSeq;
   final bool streamDisconnected;
   final bool streamReconnecting;
@@ -460,7 +479,8 @@ class ChatState {
     bool? errorRetryable,
     String? errorHelpUrl,
     List<ModelItem>? models,
-    String? selectedModelId,
+    Object? selectedModelId = _unset,
+    List<ModelParameterValue>? selectedParams,
     int? lastSeq,
     bool? streamDisconnected,
     bool? streamReconnecting,
@@ -485,12 +505,23 @@ class ChatState {
       errorRetryable: errorRetryable ?? this.errorRetryable,
       errorHelpUrl: errorHelpUrl ?? this.errorHelpUrl,
       models: models ?? this.models,
-      selectedModelId: selectedModelId ?? this.selectedModelId,
+      selectedModelId: identical(selectedModelId, _unset)
+          ? this.selectedModelId
+          : selectedModelId as String?,
+      selectedParams: selectedParams ?? this.selectedParams,
       lastSeq: lastSeq ?? this.lastSeq,
       streamDisconnected: streamDisconnected ?? this.streamDisconnected,
       streamReconnecting: streamReconnecting ?? this.streamReconnecting,
     );
   }
+}
+
+ModelItem? _modelForId(List<ModelItem> models, String? id) {
+  if (id == null) return null;
+  for (final model in models) {
+    if (model.id == id) return model;
+  }
+  return null;
 }
 
 final chatControllerProvider =
@@ -517,26 +548,46 @@ class ChatScreen extends ConsumerWidget {
     final state = ref.watch(chatControllerProvider(agentId));
     final controller = ref.read(chatControllerProvider(agentId).notifier);
     final online = ref.watch(connectivityOnlineProvider).valueOrNull ?? true;
+    final selectedModel = _modelForId(state.models, state.selectedModelId);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.chat),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () =>
+              Navigator.of(context).canPop() ? Navigator.pop(context) : null,
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.chat, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              selectedModel?.displayName ?? l10n.modelAuto,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
         actions: [
           if (state.planMarkdown != null ||
               state.diffs.isNotEmpty ||
               state.prUrl != null)
             IconButton(
               icon: const Icon(Icons.article_outlined),
+              tooltip: l10n.plan,
               onPressed: () => showPlanDiffSheet(context, state),
             ),
           IconButton(
-            icon: const Icon(Icons.tune),
+            icon: const Icon(Icons.tune_rounded),
             tooltip: l10n.modelPicker,
             onPressed: () => showModelPickerSheet(
               context,
               models: state.models,
               selectedId: state.selectedModelId,
-              onSelected: controller.selectModel,
+              selectedParams: state.selectedParams,
+              onSelected: controller.selectModelWithParams,
             ),
           ),
         ],
@@ -544,12 +595,20 @@ class ChatScreen extends ConsumerWidget {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppTokens.spacingSm),
-            child: ChatStatusBadges(
-              status: state.status,
-              mode: state.mode,
-              tokensIn: state.tokensIn,
-              tokensOut: state.tokensOut,
+            padding: const EdgeInsets.fromLTRB(
+              AppTokens.spacingLg,
+              AppTokens.spacingSm,
+              AppTokens.spacingLg,
+              AppTokens.spacingSm,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: ChatStatusBadges(
+                status: state.status,
+                mode: state.mode,
+                tokensIn: state.tokensIn,
+                tokensOut: state.tokensOut,
+              ),
             ),
           ),
           if (!online)

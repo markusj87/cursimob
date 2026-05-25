@@ -64,7 +64,7 @@ class DioClient {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         path,
-        data: data,
+        data: data ?? const <String, dynamic>{},
         options: Options(headers: headers),
       );
       return parser(response.data ?? {});
@@ -107,7 +107,7 @@ class DioClient {
 
   Future<void> postEmpty(String path, {Object? data}) async {
     try {
-      await _dio.post<void>(path, data: data);
+      await _dio.post<void>(path, data: data ?? const <String, dynamic>{});
     } on DioException catch (e) {
       throw _mapError(e);
     }

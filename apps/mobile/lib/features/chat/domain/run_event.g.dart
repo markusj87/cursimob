@@ -144,6 +144,11 @@ _Agent _$AgentFromJson(Map<String, dynamic> json) => _Agent(
   defaultModel: json['defaultModel'] as String,
   defaultMode: json['defaultMode'] as String,
   createdAt: DateTime.parse(json['createdAt'] as String),
+  defaultParams:
+      (json['defaultParams'] as List<dynamic>?)
+          ?.map((e) => ModelParameterValue.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
   cursorAgentId: json['cursorAgentId'] as String?,
   archivedAt: json['archivedAt'] == null
       ? null
@@ -158,14 +163,57 @@ Map<String, dynamic> _$AgentToJson(_Agent instance) => <String, dynamic>{
   'defaultModel': instance.defaultModel,
   'defaultMode': instance.defaultMode,
   'createdAt': instance.createdAt.toIso8601String(),
+  'defaultParams': instance.defaultParams,
   'cursorAgentId': instance.cursorAgentId,
   'archivedAt': instance.archivedAt?.toIso8601String(),
+};
+
+_ModelParameterValue _$ModelParameterValueFromJson(Map<String, dynamic> json) =>
+    _ModelParameterValue(
+      value: json['value'] as String,
+      id: json['id'] as String?,
+      displayName: json['displayName'] as String?,
+    );
+
+Map<String, dynamic> _$ModelParameterValueToJson(
+  _ModelParameterValue instance,
+) => <String, dynamic>{
+  'value': instance.value,
+  'id': instance.id,
+  'displayName': instance.displayName,
+};
+
+_ModelParameterDefinition _$ModelParameterDefinitionFromJson(
+  Map<String, dynamic> json,
+) => _ModelParameterDefinition(
+  id: json['id'] as String,
+  displayName: json['displayName'] as String?,
+  values:
+      (json['values'] as List<dynamic>?)
+          ?.map((e) => ModelParameterValue.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
+);
+
+Map<String, dynamic> _$ModelParameterDefinitionToJson(
+  _ModelParameterDefinition instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'displayName': instance.displayName,
+  'values': instance.values,
 };
 
 _ModelItem _$ModelItemFromJson(Map<String, dynamic> json) => _ModelItem(
   id: json['id'] as String,
   displayName: json['displayName'] as String,
   description: json['description'] as String?,
+  parameters:
+      (json['parameters'] as List<dynamic>?)
+          ?.map(
+            (e) => ModelParameterDefinition.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$ModelItemToJson(_ModelItem instance) =>
@@ -173,4 +221,5 @@ Map<String, dynamic> _$ModelItemToJson(_ModelItem instance) =>
       'id': instance.id,
       'displayName': instance.displayName,
       'description': instance.description,
+      'parameters': instance.parameters,
     };
