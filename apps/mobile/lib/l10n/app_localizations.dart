@@ -451,6 +451,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'GitHub connected'**
   String get gitConnected;
+
+  /// No description provided for @streamDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost. Tap retry to resume.'**
+  String get streamDisconnected;
+
+  /// No description provided for @streamReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get streamReconnecting;
+
+  /// No description provided for @budgetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget saved'**
+  String get budgetSaved;
+
+  /// No description provided for @keysSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get keysSettings;
+
+  /// No description provided for @learnMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn more'**
+  String get learnMore;
 }
 
 class _AppLocalizationsDelegate

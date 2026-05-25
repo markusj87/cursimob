@@ -1,6 +1,7 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/core/result/error_display.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/repo_picker/data/repos_repository.dart';
 import 'package:cursimob/features/repo_picker/presentation/repo_picker.dart';
@@ -25,6 +26,11 @@ class SessionsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.sessions),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.key_outlined),
+            tooltip: l10n.keysSettings,
+            onPressed: () => context.push('/keys'),
+          ),
           IconButton(
             icon: const Icon(Icons.bar_chart_outlined),
             tooltip: l10n.usage,
@@ -95,6 +101,11 @@ class SessionsScreen extends ConsumerWidget {
     if (agent != null) {
       ref.invalidate(agentsListProvider);
       context.push('/chat/${agent.id}');
+      return;
+    }
+    final error = result.errorOrNull;
+    if (error != null && context.mounted) {
+      showAppErrorSnackBar(context, error);
     }
   }
 }

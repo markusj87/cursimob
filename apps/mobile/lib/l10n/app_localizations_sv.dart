@@ -188,4 +188,19 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get gitConnected => 'GitHub ansluten';
+
+  @override
+  String get streamDisconnected => 'Anslutningen bröts. Tryck försök igen.';
+
+  @override
+  String get streamReconnecting => 'Återansluter…';
+
+  @override
+  String get budgetSaved => 'Budget sparad';
+
+  @override
+  String get keysSettings => 'API-nyckel';
+
+  @override
+  String get learnMore => 'Läs mer';
 }

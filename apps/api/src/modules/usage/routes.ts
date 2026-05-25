@@ -17,7 +17,7 @@ export async function registerUsageRoutes(
   r.get(
     "/v1/me/usage",
     { preHandler: requireAuth },
-    async (request, reply) => {
+    async (request, _reply) => {
       if (!request.userId) {
         return;
       }
@@ -50,7 +50,7 @@ export async function registerUsageRoutes(
   r.put(
     "/v1/me/budget",
     { preHandler: requireAuth, schema: { body: budgetSchema } },
-    async (request, reply) => {
+    async (request, _reply) => {
       if (!request.userId) {
         return;
       }
@@ -96,7 +96,7 @@ export async function registerUsageRoutes(
       const row = await upsertBudget(deps.db, {
         userId: request.userId,
         agentId: id,
-        period: "agent",
+        period: body.period === "daily" ? "daily" : "agent",
         tokenCeiling: body.tokenCeiling,
         warnAtPct: body.warnAtPct ?? 80,
       });

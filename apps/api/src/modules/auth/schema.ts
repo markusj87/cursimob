@@ -1,29 +1,35 @@
 import { z } from "zod";
 
+export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_PROMPT_LENGTH = 32_000;
+export const MAX_API_KEY_LENGTH = 512;
+export const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
+export const MAX_EMAIL_LENGTH = 254;
+
 export const registerSchema = z
   .object({
-    email: z.string().email(),
-    password: z.string().min(8),
+    email: z.string().email().max(MAX_EMAIL_LENGTH),
+    password: z.string().min(8).max(MAX_PASSWORD_LENGTH),
     locale: z.enum(["en", "sv"]).optional(),
   })
   .strict();
 
 export const loginSchema = z
   .object({
-    email: z.string().email(),
-    password: z.string().min(1),
+    email: z.string().email().max(MAX_EMAIL_LENGTH),
+    password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
   })
   .strict();
 
 export const refreshSchema = z
   .object({
-    refreshToken: z.string().min(1),
+    refreshToken: z.string().min(1).max(512),
   })
   .strict();
 
 export const putKeySchema = z
   .object({
-    cursorApiKey: z.string().min(1),
+    cursorApiKey: z.string().min(1).max(MAX_API_KEY_LENGTH),
   })
   .strict();
 
@@ -38,11 +44,16 @@ export const patchMeSchema = z
 export const createAgentSchema = z
   .object({
     title: z.string().min(1).max(100).optional(),
-    repoUrl: z.string().url(),
-    baseBranch: z.string().min(1).default("main"),
-    defaultModel: z.string().optional(),
+    repoUrl: z.string().url().max(2048),
+    baseBranch: z.string().min(1).max(256).default("main"),
+    defaultModel: z.string().max(128).optional(),
     defaultParams: z
-      .array(z.object({ id: z.string(), value: z.string() }).strict())
+      .array(
+        z
+          .object({ id: z.string().max(128), value: z.string().max(512) })
+          .strict(),
+      )
+      .max(20)
       .optional(),
     defaultMode: z.enum(["agent", "plan"]).optional(),
   })
@@ -50,10 +61,15 @@ export const createAgentSchema = z
 
 export const startRunSchema = z
   .object({
-    prompt: z.string().min(1),
-    model: z.string().optional(),
+    prompt: z.string().min(1).max(MAX_PROMPT_LENGTH),
+    model: z.string().max(128).optional(),
     params: z
-      .array(z.object({ id: z.string(), value: z.string() }).strict())
+      .array(
+        z
+          .object({ id: z.string().max(128), value: z.string().max(512) })
+          .strict(),
+      )
+      .max(20)
       .optional(),
     mode: z.enum(["agent", "plan"]).optional(),
   })
@@ -62,9 +78,14 @@ export const startRunSchema = z
 export const patchAgentSchema = z
   .object({
     title: z.string().min(1).max(100).optional(),
-    defaultModel: z.string().optional(),
+    defaultModel: z.string().max(128).optional(),
     defaultParams: z
-      .array(z.object({ id: z.string(), value: z.string() }).strict())
+      .array(
+        z
+          .object({ id: z.string().max(128), value: z.string().max(512) })
+          .strict(),
+      )
+      .max(20)
       .optional(),
     defaultMode: z.enum(["agent", "plan"]).optional(),
   })

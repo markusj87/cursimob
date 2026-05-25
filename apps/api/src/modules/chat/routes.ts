@@ -2,7 +2,13 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError } from "../../lib/auth-middleware.js";
-import { startRunSchema } from "../auth/schema.js";
+import {
+  MAX_IDEMPOTENCY_KEY_LENGTH,
+  startRunSchema,
+} from "../auth/schema.js";
+import { uuidParamSchema } from "../../lib/route-params.js";
+import { runs } from "../../db/schema.js";
+import { eq } from "drizzle-orm";
 import { ChatService } from "./service.js";
 
 /** Prompt runs against cloud agents. */
@@ -17,7 +23,7 @@ export async function registerChatRoutes(
     "/v1/agents/:id/runs",
     {
       preHandler: requireAuth,
-      schema: { body: startRunSchema },
+      schema: { params: uuidParamSchema, body: startRunSchema },
     },
     async (request, reply) => {
       if (!request.userId) {
@@ -31,10 +37,17 @@ export async function registerChatRoutes(
           retryable: false,
         });
       }
-      const { id } = request.params as { id: string };
+      if (idempotencyKey.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+        return sendError(reply, 400, {
+          code: "validation_error",
+          message: "Idempotency-Key is too long",
+          retryable: false,
+        });
+      }
+      const { id: agentId } = request.params;
       const result = await service.startRun({
         userId: request.userId,
-        agentId: id,
+        agentId,
         idempotencyKey,
         ...request.body,
       });
@@ -47,7 +60,29 @@ export async function registerChatRoutes(
           details: result.details,
         });
       }
-      return reply.status(201).send({ id: result.runId, runId: result.runId });
+      const row = await deps.db.query.runs.findFirst({
+        where: eq(runs.id, result.runId),
+      });
+      if (!row) {
+        return sendError(reply, 500, {
+          code: "internal_error",
+          message: "Run not found after create",
+          retryable: false,
+        });
+      }
+      return reply.status(201).send({
+        id: row.id,
+        agentId: row.agentId,
+        status: row.status,
+        model: row.model,
+        mode: row.mode,
+        prUrl: row.prUrl,
+        prBranch: row.prBranch,
+        usage: row.usage,
+        durationMs: row.durationMs,
+        createdAt: row.createdAt.toISOString(),
+        finishedAt: row.finishedAt?.toISOString() ?? null,
+      });
     },
   );
 }

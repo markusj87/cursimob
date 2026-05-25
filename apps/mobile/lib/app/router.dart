@@ -18,13 +18,28 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     redirect: (context, state) async {
       final path = state.matchedLocation;
-      if (path == '/' ||
-          path.startsWith('/login') ||
-          path.startsWith('/register')) {
-        return null;
-      }
+      final isPublic =
+          path == '/' || path.startsWith('/login') || path.startsWith('/register');
+
       final hasSession = await ref.read(authSessionProvider.future);
-      if (!hasSession) return '/login';
+      if (!hasSession) {
+        return isPublic ? null : '/login';
+      }
+
+      final profile = await ref.read(userProfileProvider.future);
+      final step = profile?.onboardingStep ?? 0;
+      final onboardingDone = step >= 4;
+
+      if (path == '/login' || path == '/register' || path == '/') {
+        return onboardingDone ? '/sessions' : '/onboarding';
+      }
+
+      if (!onboardingDone &&
+          !path.startsWith('/onboarding') &&
+          path != '/keys') {
+        return '/onboarding';
+      }
+
       return null;
     },
     routes: [

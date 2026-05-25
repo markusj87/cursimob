@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run",
+    "lint": "eslint src"
   },
   "dependencies": {
     "@cursimob/contracts": "workspace:*",
@@ -17,6 +18,7 @@
     "@cursimob/shared": "workspace:*",
     "bullmq": "^5.53.0",
     "drizzle-orm": "^0.43.1",
+    "fastify": "^5.3.3",
     "ioredis": "^5.6.1",
     "uuidv7": "^1.0.2"
   },
@@ -24,6 +26,7 @@
     "@types/node": "^22.15.21",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
-    "vitest": "^3.1.4"
+    "vitest": "^3.1.4",
+    "zod": "^3.25.28"
   }
 }

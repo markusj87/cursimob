@@ -1,1 +1,1 @@
-export { createRunQueue, RUNS_QUEUE, type StartRunJob } from "@cursimob/shared";
+export { createRunQueue, removeRunJob, RUNS_QUEUE, type StartRunJob } from "@cursimob/shared";

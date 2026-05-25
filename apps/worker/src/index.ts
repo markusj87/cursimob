@@ -1,45 +1,99 @@
 import { Worker } from "bullmq";
+import { sql } from "drizzle-orm";
+import Fastify from "fastify";
 import { Redis } from "ioredis";
 import { createDb } from "@cursimob/db";
 import { CursorService } from "@cursimob/cursor";
-import { CryptoService, RUNS_QUEUE, type StartRunJob } from "@cursimob/shared";
-import { processRunJob, reconcileStaleRuns } from "./run-processor.js";
-
-const DATABASE_URL =
-  process.env["DATABASE_URL"] ??
-  "postgresql://cursimob:cursimob@localhost:5432/cursimob";
-const REDIS_URL = process.env["REDIS_URL"] ?? "redis://localhost:6379";
-const KEY_ENCRYPTION_KEY =
-  process.env["KEY_ENCRYPTION_KEY"] ?? "dev-master-key-32-bytes-minimum!!";
+import {
+  CryptoService,
+  RUNS_QUEUE,
+  type StartRunJob,
+} from "@cursimob/shared";
+import { loadWorkerConfig } from "./config.js";
+import { log } from "./logger.js";
+import {
+  processRunJob,
+  purgeOldRunEvents,
+  reconcileStaleRuns,
+} from "./run-processor.js";
 
 async function main(): Promise<void> {
-  const db = createDb(DATABASE_URL);
-  const redis = new Redis(REDIS_URL);
-  const crypto = CryptoService.fromEnv(KEY_ENCRYPTION_KEY);
+  const config = loadWorkerConfig();
+  const db = createDb(config.DATABASE_URL);
+  const redis = new Redis(config.REDIS_URL);
+  const crypto = CryptoService.fromEnv(config.KEY_ENCRYPTION_KEY);
   const cursor = new CursorService(crypto);
 
+  void reconcileStaleRuns(db, redis, cursor).catch((err: unknown) => {
+    log("error", "Initial stale run reconciliation failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+  });
   setInterval(() => {
-    void reconcileStaleRuns(db, cursor).catch((err: unknown) => {
-      console.error("Stale run reconciliation failed", err);
+    void reconcileStaleRuns(db, redis, cursor).catch((err: unknown) => {
+      log("error", "Stale run reconciliation failed", {
+        error: err instanceof Error ? err.message : String(err),
+      });
     });
   }, 5 * 60_000);
+
+  setInterval(() => {
+    void purgeOldRunEvents(db, config.RUN_EVENTS_RETENTION_DAYS).catch(
+      (err: unknown) => {
+        log("error", "Run event retention purge failed", {
+          error: err instanceof Error ? err.message : String(err),
+        });
+      },
+    );
+  }, 24 * 60 * 60_000);
 
   const worker = new Worker<StartRunJob>(
     RUNS_QUEUE,
     async (job) => {
       await processRunJob(db, redis, crypto, cursor, job.data);
     },
-    { connection: { url: REDIS_URL }, concurrency: 5 },
+    {
+      connection: { url: config.REDIS_URL },
+      concurrency: config.WORKER_CONCURRENCY,
+    },
   );
 
   worker.on("failed", (job, err) => {
-    console.error("Run job failed", job?.id, err.message);
+    log("error", "Run job failed", { jobId: job?.id, error: err.message });
   });
 
-  console.log("Worker listening on queue:", RUNS_QUEUE);
+  const health = Fastify({ logger: false });
+  health.get("/healthz", async () => ({ status: "ok" }));
+  health.get("/readyz", async (_req, reply) => {
+    try {
+      await redis.ping();
+      await db.execute(sql`SELECT 1`);
+      return { status: "ready" };
+    } catch {
+      return reply.status(503).send({ status: "not_ready" });
+    }
+  });
+  await health.listen({ port: config.HEALTH_PORT, host: "0.0.0.0" });
+
+  const shutdown = async (signal: string) => {
+    log("info", "Shutting down worker", { signal });
+    await worker.close();
+    await health.close();
+    redis.disconnect();
+    process.exit(0);
+  };
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+
+  log("info", "Worker started", {
+    queue: RUNS_QUEUE,
+    healthPort: config.HEALTH_PORT,
+  });
 }
 
 main().catch((err: unknown) => {
-  console.error(err);
+  log("error", "Worker startup failed", {
+    error: err instanceof Error ? err.message : String(err),
+  });
   process.exit(1);
 });

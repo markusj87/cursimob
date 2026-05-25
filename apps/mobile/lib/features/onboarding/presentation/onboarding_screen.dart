@@ -18,22 +18,44 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _step = 0;
   bool _gitConnected = false;
+  bool _keyConfigured = false;
   String? _selectedRepo;
   String? _selectedBranch;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    final profile = await ref.read(userProfileProvider.future);
+    final keyStatus = await ref.read(keysRepositoryProvider).getStatus();
+    if (!mounted) return;
+    setState(() {
+      final savedStep = profile?.onboardingStep ?? 0;
+      _step = savedStep.clamp(0, 3);
+      _keyConfigured = keyStatus.valueOrNull?.valid ?? false;
+      _loading = false;
+    });
+  }
 
   Future<void> _advance() async {
     if (_step < 3) {
       setState(() => _step++);
       await ref.read(authRepositoryProvider).patchMe({'onboardingStep': _step});
+      ref.invalidate(userProfileProvider);
       return;
     }
     await ref.read(authRepositoryProvider).patchMe({'onboardingStep': 4});
+    ref.invalidate(userProfileProvider);
     if (mounted) context.go('/sessions');
   }
 
   Future<void> _back() async {
     if (_step == 0) {
-      context.pop();
+      context.go('/sessions');
       return;
     }
     setState(() => _step--);
@@ -42,6 +64,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.onboardingTitle)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l10n.onboardingTitle)),
       body: SafeArea(
@@ -78,7 +106,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool get _canContinue {
     return switch (_step) {
       0 => true,
-      1 => true,
+      1 => _keyConfigured,
       2 => _gitConnected,
       3 => _selectedRepo != null && _selectedBranch != null,
       _ => false,
@@ -95,7 +123,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             textAlign: TextAlign.center,
           ),
         ),
-      1 => const CursorKeyScreen(embedded: true),
+      1 => CursorKeyScreen(
+          embedded: true,
+          onKeyConfigured: () => setState(() => _keyConfigured = true),
+        ),
       2 => _GitConnectStep(
           onConnected: () => setState(() => _gitConnected = true),
         ),
@@ -165,7 +196,11 @@ class _GitConnectStepState extends ConsumerState<_GitConnectStep> {
         ElevatedButton(
           onPressed: _loading ? null : _check,
           child: _loading
-              ? const CircularProgressIndicator(strokeWidth: 2)
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : Text(l10n.reconnectGit),
         ),
       ],

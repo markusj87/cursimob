@@ -188,4 +188,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gitConnected => 'GitHub connected';
+
+  @override
+  String get streamDisconnected => 'Connection lost. Tap retry to resume.';
+
+  @override
+  String get streamReconnecting => 'Reconnecting…';
+
+  @override
+  String get budgetSaved => 'Budget saved';
+
+  @override
+  String get keysSettings => 'API key';
+
+  @override
+  String get learnMore => 'Learn more';
 }

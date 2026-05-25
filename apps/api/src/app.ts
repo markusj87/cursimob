@@ -50,6 +50,7 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   const publisher = deps?.publisher ?? new RunEventPublisher(redis);
 
   const app = Fastify({
+    bodyLimit: config.BODY_LIMIT_BYTES,
     logger: {
       level: config.NODE_ENV === "production" ? "info" : "debug",
       redact: {
@@ -114,12 +115,27 @@ export async function buildApp(deps?: Partial<AppDeps>) {
 
   app.setErrorHandler((error, _req, reply) => {
     app.log.error(error);
-    const err = error as { statusCode?: number };
+    const err = error as {
+      statusCode?: number;
+      validation?: unknown;
+      code?: string;
+      message?: string;
+    };
     const statusCode = err.statusCode ?? 500;
+    if (statusCode === 400 && err.validation) {
+      return reply.status(400).send({
+        code: "validation_error",
+        message: "Request validation failed",
+        retryable: false,
+      });
+    }
     reply.status(statusCode >= 400 ? statusCode : 500).send({
-      code: "internal_error",
-      message: "An unexpected error occurred",
-      retryable: false,
+      code: err.code ?? "internal_error",
+      message:
+        statusCode >= 500
+          ? "An unexpected error occurred"
+          : (err.message ?? "Request failed"),
+      retryable: statusCode >= 500,
     });
   });
 

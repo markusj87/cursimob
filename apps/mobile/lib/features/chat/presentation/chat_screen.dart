@@ -1,3 +1,4 @@
+import 'package:cursimob/app/connectivity_provider.dart';
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
 import 'package:cursimob/core/storage/token_storage.dart';
@@ -12,6 +13,7 @@ import 'package:cursimob/features/chat/presentation/status_badges.dart';
 import 'package:cursimob/features/plan_diff/presentation/plan_diff_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ChatController extends StateNotifier<ChatState> {
   ChatController({
@@ -41,8 +43,13 @@ class ChatController extends StateNotifier<ChatState> {
     state = state.copyWith(
       isBusy: true,
       status: 'queued',
+      userPrompt: prompt,
       assistantText: '',
+      toolCalls: const [],
       errorMessage: null,
+      errorRetryable: false,
+      errorHelpUrl: null,
+      streamDisconnected: false,
     );
     final idempotencyKey = DateTime.now().millisecondsSinceEpoch.toString();
     final result = await _chatRepo.startRun(
@@ -84,9 +91,33 @@ class ChatController extends StateNotifier<ChatState> {
       afterSeq: state.lastSeq,
     );
     await for (final frame in _wsClient.messages) {
-      if (frame['type'] == '_closed') break;
+      if (frame['type'] == '_reconnecting') {
+        state = state.copyWith(streamReconnecting: true);
+        continue;
+      }
+      if (frame['type'] == '_closed') {
+        state = state.copyWith(
+          isBusy: false,
+          streamDisconnected: true,
+          streamReconnecting: false,
+        );
+        break;
+      }
+      state = state.copyWith(streamReconnecting: false);
       _handleFrame(frame);
     }
+  }
+
+  Future<void> retryStream() async {
+    final runId = state.runId;
+    if (runId == null) return;
+    state = state.copyWith(
+      streamDisconnected: false,
+      streamReconnecting: false,
+      isBusy: true,
+      status: 'running',
+    );
+    await _connectStream(runId);
   }
 
   void _handleFrame(Map<String, dynamic> frame) {
@@ -144,11 +175,13 @@ class ChatController extends StateNotifier<ChatState> {
           tokensOut: tokensOut,
         );
       },
-      error: (code, message, _, __, ___) {
+      error: (code, message, retryable, _, helpUrl) {
         state = state.copyWith(
           isBusy: false,
           status: 'error',
           errorMessage: message,
+          errorRetryable: retryable,
+          errorHelpUrl: helpUrl,
         );
       },
     );
@@ -182,6 +215,7 @@ class ChatState {
     this.status = 'idle',
     this.mode,
     this.isBusy = false,
+    this.userPrompt,
     this.assistantText = '',
     this.toolCalls = const [],
     this.diffs = const [],
@@ -192,15 +226,20 @@ class ChatState {
     this.tokensIn,
     this.tokensOut,
     this.errorMessage,
+    this.errorRetryable = false,
+    this.errorHelpUrl,
     this.models = const [],
     this.selectedModelId,
     this.lastSeq = 0,
+    this.streamDisconnected = false,
+    this.streamReconnecting = false,
   });
 
   final String? runId;
   final String status;
   final String? mode;
   final bool isBusy;
+  final String? userPrompt;
   final String assistantText;
   final List<String> toolCalls;
   final List<(String path, String patch)> diffs;
@@ -211,15 +250,20 @@ class ChatState {
   final int? tokensIn;
   final int? tokensOut;
   final String? errorMessage;
+  final bool errorRetryable;
+  final String? errorHelpUrl;
   final List<ModelItem> models;
   final String? selectedModelId;
   final int lastSeq;
+  final bool streamDisconnected;
+  final bool streamReconnecting;
 
   ChatState copyWith({
     String? runId,
     String? status,
     String? mode,
     bool? isBusy,
+    String? userPrompt,
     String? assistantText,
     List<String>? toolCalls,
     List<(String, String)>? diffs,
@@ -230,15 +274,20 @@ class ChatState {
     int? tokensIn,
     int? tokensOut,
     String? errorMessage,
+    bool? errorRetryable,
+    String? errorHelpUrl,
     List<ModelItem>? models,
     String? selectedModelId,
     int? lastSeq,
+    bool? streamDisconnected,
+    bool? streamReconnecting,
   }) {
     return ChatState(
       runId: runId ?? this.runId,
       status: status ?? this.status,
       mode: mode ?? this.mode,
       isBusy: isBusy ?? this.isBusy,
+      userPrompt: userPrompt ?? this.userPrompt,
       assistantText: assistantText ?? this.assistantText,
       toolCalls: toolCalls ?? this.toolCalls,
       diffs: diffs ?? this.diffs,
@@ -249,9 +298,13 @@ class ChatState {
       tokensIn: tokensIn ?? this.tokensIn,
       tokensOut: tokensOut ?? this.tokensOut,
       errorMessage: errorMessage ?? this.errorMessage,
+      errorRetryable: errorRetryable ?? this.errorRetryable,
+      errorHelpUrl: errorHelpUrl ?? this.errorHelpUrl,
       models: models ?? this.models,
       selectedModelId: selectedModelId ?? this.selectedModelId,
       lastSeq: lastSeq ?? this.lastSeq,
+      streamDisconnected: streamDisconnected ?? this.streamDisconnected,
+      streamReconnecting: streamReconnecting ?? this.streamReconnecting,
     );
   }
 }
@@ -276,6 +329,7 @@ class ChatScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final state = ref.watch(chatControllerProvider(agentId));
     final controller = ref.read(chatControllerProvider(agentId).notifier);
+    final online = ref.watch(connectivityOnlineProvider).valueOrNull ?? true;
 
     return Scaffold(
       appBar: AppBar(
@@ -309,11 +363,38 @@ class ChatScreen extends ConsumerWidget {
               tokensOut: state.tokensOut,
             ),
           ),
+          if (!online)
+            MaterialBanner(
+              content: Text(l10n.errorNetwork),
+              leading: const Icon(Icons.cloud_off),
+              actions: const [SizedBox.shrink()],
+            ),
           if (state.status == 'busy')
             MaterialBanner(
               content: Text(l10n.agentBusy),
               leading: const Icon(Icons.hourglass_top),
               actions: const [SizedBox.shrink()],
+            ),
+          if (state.streamReconnecting)
+            MaterialBanner(
+              content: Text(l10n.streamReconnecting),
+              leading: const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              actions: const [SizedBox.shrink()],
+            ),
+          if (state.streamDisconnected)
+            MaterialBanner(
+              content: Text(l10n.streamDisconnected),
+              leading: const Icon(Icons.wifi_off),
+              actions: [
+                TextButton(
+                  onPressed: controller.retryStream,
+                  child: Text(l10n.retry),
+                ),
+              ],
             ),
           if (state.errorMessage != null)
             MaterialBanner(
@@ -322,10 +403,35 @@ class ChatScreen extends ConsumerWidget {
                 Icons.error,
                 color: Theme.of(context).colorScheme.error,
               ),
-              actions: const [SizedBox.shrink()],
+              actions: [
+                if (state.errorHelpUrl != null)
+                  TextButton(
+                    onPressed: () async {
+                      final uri = Uri.tryParse(state.errorHelpUrl!);
+                      if (uri != null) {
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    },
+                    child: Text(l10n.learnMore),
+                  ),
+                if (state.errorRetryable)
+                  TextButton(
+                    onPressed: () {
+                      final prompt = state.userPrompt;
+                      if (prompt != null && prompt.isNotEmpty) {
+                        controller.send(prompt);
+                      }
+                    },
+                    child: Text(l10n.retry),
+                  ),
+              ],
             ),
           Expanded(
             child: ChatMessageList(
+              userPrompt: state.userPrompt,
               assistantText: state.assistantText,
               toolCalls: state.toolCalls,
             ),

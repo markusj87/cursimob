@@ -50,7 +50,7 @@ describe("AuthService.rotateRefresh", () => {
   });
 
   it("revokes all sessions when a revoked token is reused", async () => {
-    const { db, refreshFindFirst, update } = createMockDb();
+    const { db, refreshFindFirst } = createMockDb();
     refreshFindFirst.mockResolvedValue({
       id: "token-1",
       userId: "user-1",

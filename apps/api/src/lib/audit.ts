@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import type { Database } from "../db/index.js";
 import { auditLog } from "../db/schema.js";
 import { newId } from "./auth-middleware.js";

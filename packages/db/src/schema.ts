@@ -120,6 +120,8 @@ export const runs = pgTable(
   (t) => [
     index("runs_user_id_idx").on(t.userId),
     index("runs_agent_id_started_idx").on(t.agentId, t.startedAt),
+    index("runs_agent_status_idx").on(t.agentId, t.status),
+    index("runs_status_started_idx").on(t.status, t.startedAt),
     uniqueIndex("runs_agent_idempotency_idx").on(
       t.agentId,
       t.idempotencyKey,

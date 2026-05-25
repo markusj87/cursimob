@@ -188,9 +188,27 @@ export async function registerAgentsRoutes(
           retryable: false,
         });
       }
-      await deps.cursor.withUserKey(deps.db, request.userId, (apiKey) =>
-        deps.cursor.archiveAgent(apiKey, row.cursorAgentId),
+      const archived = await deps.cursor.withUserKey(
+        deps.db,
+        request.userId,
+        async (apiKey) => {
+          const result = await deps.cursor.archiveAgent(
+            apiKey,
+            row.cursorAgentId,
+          );
+          if (!result.ok) {
+            throw result.error;
+          }
+          return result;
+        },
       );
+      if (!archived.ok) {
+        return sendError(reply, 422, {
+          code: archived.error.code,
+          message: archived.error.message,
+          retryable: archived.error.retryable,
+        });
+      }
       await deps.db
         .update(agents)
         .set({ archivedAt: new Date() })

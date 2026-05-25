@@ -58,5 +58,10 @@
   "tokensOut": "Tokens ut",
   "runCount": "Körningar",
   "gitNotConnected": "GitHub är inte ansluten",
-  "gitConnected": "GitHub ansluten"
+  "gitConnected": "GitHub ansluten",
+  "streamDisconnected": "Anslutningen bröts. Tryck försök igen.",
+  "streamReconnecting": "Återansluter…",
+  "budgetSaved": "Budget sparad",
+  "keysSettings": "API-nyckel",
+  "learnMore": "Läs mer"
 }

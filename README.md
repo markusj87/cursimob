@@ -33,9 +33,9 @@ Flutter app  ──REST/WS──►  Fastify API  ──BullMQ──►  Worker 
 docker compose -f tooling/docker/compose.yml up -d
 
 # Apply schema
-psql postgresql://cursimob:cursimob@localhost:5432/cursimob -f apps/api/drizzle/0000_init.sql
+cd apps/api && pnpm db:migrate
 
-cp .env.example .env   # edit JWT_SECRET and KEY_ENCRYPTION_KEY for non-dev use
+cp .env.example .env   # KEY_ENCRYPTION_KEY must be exactly 32 UTF-8 bytes
 
 pnpm install
 pnpm dev:api           # http://localhost:3000/healthz
@@ -48,6 +48,18 @@ flutter run
 ```
 
 Or use `just dev` from the repo root (starts Docker + API + worker in separate windows).
+
+## Production deploy
+
+Production requires non-default `JWT_SECRET` and `KEY_ENCRYPTION_KEY` (exactly 32 UTF-8 bytes). `NODE_ENV=production` fails fast if dev defaults are still set.
+
+```bash
+docker compose -f tooling/docker/compose.prod.yml up -d --build
+```
+
+Services: API (`3000`), worker health (`3001`), Postgres, Redis. Run migrations against the production database before traffic.
+
+WebSocket auth uses `Sec-WebSocket-Protocol: bearer.<accessToken>` — not query parameters.
 
 ## SDK deviations
 

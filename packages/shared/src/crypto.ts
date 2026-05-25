@@ -12,10 +12,13 @@ export class CryptoService {
   }
 
   static fromEnv(keyMaterial: string): CryptoService {
-    const buf = Buffer.alloc(KEY_BYTES);
     const source = Buffer.from(keyMaterial, "utf8");
-    source.copy(buf, 0, 0, Math.min(source.length, KEY_BYTES));
-    return new CryptoService(buf);
+    if (source.length !== KEY_BYTES) {
+      throw new Error(
+        `KEY_ENCRYPTION_KEY must be exactly ${KEY_BYTES} UTF-8 bytes`,
+      );
+    }
+    return new CryptoService(source);
   }
 
   encrypt(plaintext: string): {

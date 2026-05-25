@@ -369,8 +369,31 @@ paths:
             type: string
             format: uuid
       responses:
-        "202":
-          description: Accepted
+        "204":
+          description: No Content
+  /runs/{id}/stream:
+    get:
+      operationId: streamRunEvents
+      tags: [runs]
+      description: |
+        WebSocket upgrade for live run events. Authenticate with
+        `Authorization: Bearer <token>` or `Sec-WebSocket-Protocol: bearer.<token>`.
+        Replay uses query `afterSeq`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: afterSeq
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "101":
+          description: Switching Protocols
   /runs/{id}/events:
     get:
       operationId: listRunEvents

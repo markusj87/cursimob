@@ -66,5 +66,10 @@
   "tokensOut": "Tokens out",
   "runCount": "Runs",
   "gitNotConnected": "GitHub is not connected",
-  "gitConnected": "GitHub connected"
+  "gitConnected": "GitHub connected",
+  "streamDisconnected": "Connection lost. Tap retry to resume.",
+  "streamReconnecting": "Reconnecting…",
+  "budgetSaved": "Budget saved",
+  "keysSettings": "API key",
+  "learnMore": "Learn more"
 }

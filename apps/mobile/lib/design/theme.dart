@@ -1,5 +1,6 @@
 import 'package:cursimob/design/tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Builds [ThemeData] for dark (default) and light modes.
 abstract final class AppTheme {
@@ -147,13 +148,15 @@ abstract final class AppTheme {
         contentTextStyle: AppTokens.bodyMedium.copyWith(color: textPrimary),
         behavior: SnackBarBehavior.floating,
       ),
-      textTheme: TextTheme(
-        displayLarge: AppTokens.displayLarge.copyWith(color: textPrimary),
-        titleLarge: AppTokens.titleLarge.copyWith(color: textPrimary),
-        titleMedium: AppTokens.titleMedium.copyWith(color: textPrimary),
-        bodyLarge: AppTokens.bodyLarge.copyWith(color: textPrimary),
-        bodyMedium: AppTokens.bodyMedium.copyWith(color: textPrimary),
-        labelMedium: AppTokens.labelMedium.copyWith(color: textSecondary),
+      textTheme: GoogleFonts.interTextTheme(
+        TextTheme(
+          displayLarge: AppTokens.displayLarge.copyWith(color: textPrimary),
+          titleLarge: AppTokens.titleLarge.copyWith(color: textPrimary),
+          titleMedium: AppTokens.titleMedium.copyWith(color: textPrimary),
+          bodyLarge: AppTokens.bodyLarge.copyWith(color: textPrimary),
+          bodyMedium: AppTokens.bodyMedium.copyWith(color: textPrimary),
+          labelMedium: AppTokens.labelMedium.copyWith(color: textSecondary),
+        ),
       ),
       extensions: [
         AppThemeExtension(

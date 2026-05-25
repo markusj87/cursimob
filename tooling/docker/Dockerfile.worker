@@ -1,0 +1,21 @@
+FROM node:22-alpine AS build
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/worker/package.json apps/worker/
+COPY apps/api/package.json apps/api/
+COPY packages ./packages
+RUN pnpm install --frozen-lockfile
+COPY apps/worker ./apps/worker
+RUN pnpm --filter @cursimob/worker build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+RUN corepack enable
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/apps/worker/dist ./apps/worker/dist
+COPY --from=build /app/apps/worker/package.json ./apps/worker/package.json
+COPY --from=build /app/packages ./packages
+EXPOSE 3001
+CMD ["node", "apps/worker/dist/index.js"]

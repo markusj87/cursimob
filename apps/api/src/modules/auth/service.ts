@@ -17,6 +17,16 @@ const ARGON2_OPTIONS: argon2.Options = {
   parallelism: 1,
 };
 
+/** Dummy hash used to equalize login timing for unknown emails. */
+let dummyPasswordHash: string | null = null;
+
+async function getDummyPasswordHash(): Promise<string> {
+  if (!dummyPasswordHash) {
+    dummyPasswordHash = await argon2.hash("__dummy__", ARGON2_OPTIONS);
+  }
+  return dummyPasswordHash;
+}
+
 export class AuthService {
   constructor(
     private readonly db: Database,
@@ -51,22 +61,17 @@ export class AuthService {
     const user = await this.db.query.users.findFirst({
       where: eq(users.email, input.email.toLowerCase()),
     });
-    if (!user) {
+    const hashToVerify = user?.passwordHash ?? (await getDummyPasswordHash());
+    const valid = await argon2.verify(hashToVerify, input.password);
+    if (!user || !valid) {
       await writeAudit(this.db, {
+        userId: user?.id,
         action: "login_failed",
         ip: input.ip,
         userAgent: input.userAgent,
-        payload: { email: input.email.toLowerCase() },
-      });
-      return { ok: false, reason: "invalid" };
-    }
-    const valid = await argon2.verify(user.passwordHash, input.password);
-    if (!valid) {
-      await writeAudit(this.db, {
-        userId: user.id,
-        action: "login_failed",
-        ip: input.ip,
-        userAgent: input.userAgent,
+        payload: user
+          ? undefined
+          : { email: input.email.toLowerCase() },
       });
       return { ok: false, reason: "invalid" };
     }
@@ -79,7 +84,7 @@ export class AuthService {
     return { ok: true, userId: user.id, email: user.email };
   }
 
-  async issueTokens(userId: string, email: string): Promise<{
+  async issueTokens(userId: string, _email: string): Promise<{
     accessToken: string;
     refreshToken: string;
     expiresIn: number;

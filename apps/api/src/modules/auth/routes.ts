@@ -90,7 +90,10 @@ export async function registerAuthRoutes(
 
   r.post(
     "/v1/auth/refresh",
-    { schema: { body: refreshSchema } },
+    {
+      config: { rateLimit: { max: 20, timeWindow: "15 minutes" } },
+      schema: { body: refreshSchema },
+    },
     async (request, reply) => {
       const rotated = await service.rotateRefresh({
         ...request.body,

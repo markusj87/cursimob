@@ -1,3 +1,4 @@
+import 'package:cursimob/core/result/error_display.dart';
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
 import 'package:cursimob/design/tokens.dart';
@@ -32,11 +33,23 @@ class _UsageScreenState extends ConsumerState<UsageScreen> {
     final ceiling = int.tryParse(_budgetController.text.trim());
     if (ceiling == null) return;
     setState(() => _savingBudget = true);
-    await ref.read(usageRepositoryProvider).putMyBudget(
+    final result = await ref.read(usageRepositoryProvider).putMyBudget(
           tokenCeiling: ceiling,
           period: 'daily',
         );
-    if (mounted) setState(() => _savingBudget = false);
+    if (!mounted) return;
+    setState(() => _savingBudget = false);
+    if (result.isOk) {
+      ref.invalidate(usageProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.budgetSaved)),
+      );
+      return;
+    }
+    final error = result.errorOrNull;
+    if (error != null) {
+      showAppErrorSnackBar(context, error);
+    }
   }
 
   @override

@@ -1,16 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:cursimob/core/config/app_config.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// WebSocket client for run event streaming with reconnect backoff.
 class WsClient {
-  WsClient({WebSocketChannel Function(Uri uri)? channelFactory})
-      : _channelFactory = channelFactory ?? WebSocketChannel.connect;
+  WsClient({WebSocketChannel Function(Uri uri, String token)? channelFactory})
+      : _channelFactory = channelFactory ?? _defaultChannelFactory;
 
-  final WebSocketChannel Function(Uri uri) _channelFactory;
+  final WebSocketChannel Function(Uri uri, String token) _channelFactory;
 
   WebSocketChannel? _channel;
   StreamSubscription<dynamic>? _subscription;
@@ -47,6 +49,16 @@ class WsClient {
     }
   }
 
+  static WebSocketChannel _defaultChannelFactory(Uri uri, String token) {
+    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
+      return IOWebSocketChannel.connect(
+        uri,
+        protocols: ['bearer.$token'],
+      );
+    }
+    return WebSocketChannel.connect(uri);
+  }
+
   void _connect() {
     final runId = _runId;
     final token = _accessToken;
@@ -55,10 +67,9 @@ class WsClient {
     }
     _tearDownChannel();
     final uri = Uri.parse(
-      '${AppConfig.wsBaseUrl}/runs/$runId/stream'
-      '?afterSeq=$_afterSeq&token=${Uri.encodeComponent(token)}',
+      '${AppConfig.wsBaseUrl}/runs/$runId/stream?afterSeq=$_afterSeq',
     );
-    _channel = _channelFactory(uri);
+    _channel = _channelFactory(uri, token);
     _subscription = _channel!.stream.listen(
       (event) {
         if (event is String) {
@@ -92,6 +103,7 @@ class WsClient {
       return;
     }
     _attempt += 1;
+    _controller.add({'type': '_reconnecting', 'attempt': _attempt});
     final delayMs = min(30_000, 500 * (1 << (_attempt - 1)));
     _reconnectTimer?.cancel();
     _reconnectTimer = Timer(Duration(milliseconds: delayMs), _connect);

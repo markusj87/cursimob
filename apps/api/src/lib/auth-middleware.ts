@@ -15,11 +15,12 @@ export async function requireAuth(
     const payload = await request.jwtVerify<JwtPayload>();
     request.userId = payload.sub;
   } catch {
-    await reply.status(401).send({
+    reply.status(401).send({
       code: "unauthorized",
       message: "Authentication required",
       retryable: false,
     });
+    return;
   }
 }
 

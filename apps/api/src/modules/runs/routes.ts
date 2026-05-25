@@ -1,22 +1,33 @@
 import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { and, eq, gt, desc } from "drizzle-orm";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError } from "../../lib/auth-middleware.js";
+import { removeRunJob } from "../../lib/queue.js";
+import { afterSeqQuerySchema, uuidParamSchema } from "../../lib/route-params.js";
 import { runs, runEvents, agents } from "../../db/schema.js";
+
+const CANCELLABLE = ["queued", "running", "cancelling"];
+const TERMINAL = ["done", "error"];
 
 /** Run read, cancel, and event replay endpoints. */
 export async function registerRunsRoutes(
   app: FastifyInstance,
   deps: AppDeps,
 ): Promise<void> {
-  app.get(
+  const r = app.withTypeProvider<ZodTypeProvider>();
+
+  r.get(
     "/v1/agents/:id/runs",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { params: uuidParamSchema },
+    },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const agent = await deps.db.query.agents.findFirst({
         where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
       });
@@ -36,14 +47,17 @@ export async function registerRunsRoutes(
     },
   );
 
-  app.get(
+  r.get(
     "/v1/runs/:id",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { params: uuidParamSchema },
+    },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const row = await deps.db.query.runs.findFirst({
         where: and(eq(runs.id, id), eq(runs.userId, request.userId)),
       });
@@ -63,14 +77,17 @@ export async function registerRunsRoutes(
     },
   );
 
-  app.post(
+  r.post(
     "/v1/runs/:id/cancel",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { params: uuidParamSchema },
+    },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const row = await deps.db.query.runs.findFirst({
         where: and(eq(runs.id, id), eq(runs.userId, request.userId)),
       });
@@ -81,26 +98,44 @@ export async function registerRunsRoutes(
           retryable: false,
         });
       }
+      if (TERMINAL.includes(row.status)) {
+        return sendError(reply, 409, {
+          code: "conflict",
+          message: "Run is already finished",
+          retryable: false,
+        });
+      }
+      if (!CANCELLABLE.includes(row.status)) {
+        return sendError(reply, 409, {
+          code: "conflict",
+          message: "Run cannot be cancelled",
+          retryable: false,
+        });
+      }
       await deps.db
         .update(runs)
         .set({ status: "cancelling" })
         .where(eq(runs.id, id));
       await deps.redis.publish(`run:${id}:cancel`, "1");
-      return reply.status(202).send({ status: "cancelling" });
+      if (row.status === "queued") {
+        await removeRunJob(deps.runQueue, id);
+      }
+      return reply.status(204).send();
     },
   );
 
-  app.get(
+  r.get(
     "/v1/runs/:id/events",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      schema: { params: uuidParamSchema, querystring: afterSeqQuerySchema },
+    },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
-      const afterSeq = Number(
-        (request.query as { afterSeq?: string }).afterSeq ?? 0,
-      );
+      const { id } = request.params;
+      const afterSeq = request.query.afterSeq ?? 0;
       const row = await deps.db.query.runs.findFirst({
         where: and(eq(runs.id, id), eq(runs.userId, request.userId)),
       });

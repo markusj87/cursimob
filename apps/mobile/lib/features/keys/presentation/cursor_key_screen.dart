@@ -6,9 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class CursorKeyScreen extends ConsumerStatefulWidget {
-  const CursorKeyScreen({super.key, this.embedded = false});
+  const CursorKeyScreen({
+    super.key,
+    this.embedded = false,
+    this.onKeyConfigured,
+  });
 
   final bool embedded;
+  final VoidCallback? onKeyConfigured;
 
   @override
   ConsumerState<CursorKeyScreen> createState() => _CursorKeyScreenState();
@@ -37,8 +42,9 @@ class _CursorKeyScreenState extends ConsumerState<CursorKeyScreen> {
     final result = await ref.read(keysRepositoryProvider).getStatus();
     if (!mounted) return;
     final status = result.valueOrNull;
-    if (status != null && status.maskedSuffix.isNotEmpty) {
+    if (status != null && status.valid) {
       setState(() => _maskedSuffix = status.maskedSuffix);
+      widget.onKeyConfigured?.call();
     }
   }
 
@@ -57,6 +63,7 @@ class _CursorKeyScreenState extends ConsumerState<CursorKeyScreen> {
         _maskedSuffix = result.valueOrNull?.maskedSuffix;
         _keyController.clear();
       });
+      widget.onKeyConfigured?.call();
       if (!widget.embedded) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.save)),

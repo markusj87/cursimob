@@ -1,118 +1,207 @@
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Redis as RedisClient } from "ioredis";
 import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import type { RunEvent } from "@cursimob/contracts";
 import { CursorService } from "@cursimob/cursor";
 import type { Database } from "@cursimob/db";
-import { messages, runEvents, runs } from "@cursimob/db";
+import { agents, messages, runEvents, runs } from "@cursimob/db";
 import type { CryptoService, StartRunJob } from "@cursimob/shared";
 import { uuidv7 } from "uuidv7";
+import { mapSdkTerminalStatus } from "./status-utils.js";
+
+const TERMINAL_STATUSES = new Set(["done", "error"]);
 
 /** Executes a single run job via CursorService and persists events. */
 export async function processRunJob(
   db: Database,
   redis: RedisClient,
-  crypto: CryptoService,
+  _crypto: CryptoService,
   cursor: CursorService,
   job: StartRunJob,
 ): Promise<void> {
-  let seq = await nextSeq(db, job.runId);
-  let cancelRequested = false;
-
-  const cancelSub = redis.duplicate();
-  await cancelSub.subscribe(`run:${job.runId}:cancel`);
-  cancelSub.on("message", () => {
-    cancelRequested = true;
+  const run = await db.query.runs.findFirst({
+    where: eq(runs.id, job.runId),
   });
-
-  const persist = async (event: RunEvent): Promise<void> => {
-    seq += 1;
-    await db.insert(runEvents).values({
-      runId: job.runId,
-      seq,
-      type: event.type,
-      payload: event,
-    });
-    await redis.publish(
-      `run:${job.runId}`,
-      JSON.stringify(runEventEnvelopeSchema.parse({ seq, event })),
-    );
-  };
-
-  await db
-    .update(runs)
-    .set({ status: "running", startedAt: new Date() })
-    .where(eq(runs.id, job.runId));
-  await persist({
-    type: "status",
-    state: "running",
-    mode: job.mode as "agent" | "plan",
-  });
-
-  const keyResult = await cursor.withUserKey(db, job.userId, async (apiKey) => {
-    const result = await cursor.startRun({
-      apiKey,
-      cursorAgentId: job.cursorAgentId,
-      prompt: job.prompt,
-      model: job.model,
-      params: job.params,
-      mode: job.mode as "agent" | "plan",
-      onEvent: persist,
-      onCursorRunId: async (cursorRunId) => {
-        await db
-          .update(runs)
-          .set({ cursorRunId })
-          .where(eq(runs.id, job.runId));
-      },
-      shouldCancel: async () => cancelRequested,
-    });
-    if (!result.ok) {
-      throw result.error;
-    }
-    return result.value;
-  });
-
-  cancelSub.disconnect();
-
-  if (!keyResult.ok) {
-    await markError(db, redis, job.runId, keyResult.error.code, keyResult.error.message, keyResult.error.details);
+  if (!run) {
     return;
   }
 
-  const output = keyResult.value;
-  const prBranch = output.git?.branches?.find((b) => b.prUrl);
-  await db
-    .update(runs)
-    .set({
-      status: output.status === "error" ? "error" : "done",
-      finishedAt: new Date(),
-      durationMs: output.durationMs ?? null,
-      prUrl: prBranch?.prUrl ?? null,
-      prBranch: prBranch?.branch ?? null,
-      usage: output.usage ?? null,
-    })
-    .where(eq(runs.id, job.runId));
+  if (TERMINAL_STATUSES.has(run.status)) {
+    return;
+  }
 
-  if (output.assistantText) {
-    await db.insert(messages).values({
-      id: uuidv7(),
-      runId: job.runId,
-      role: "assistant",
-      content: output.assistantText,
+  if (run.status === "cancelling") {
+    await finalizeCancelled(db, redis, run.id, run.mode);
+    return;
+  }
+
+  if (run.cursorRunId && run.status === "running") {
+    return;
+  }
+
+  let seq = await nextSeq(db, job.runId);
+  let cancelRequested = false;
+  const cancelSub = redis.duplicate();
+
+  try {
+    await cancelSub.subscribe(`run:${job.runId}:cancel`);
+    cancelSub.on("message", () => {
+      cancelRequested = true;
     });
+
+    const shouldCancel = async (): Promise<boolean> => {
+      if (cancelRequested) {
+        return true;
+      }
+      const current = await db.query.runs.findFirst({
+        where: eq(runs.id, job.runId),
+        columns: { status: true },
+      });
+      return current?.status === "cancelling";
+    };
+
+    if (await shouldCancel()) {
+      await finalizeCancelled(db, redis, job.runId, run.mode);
+      return;
+    }
+
+    const persist = async (event: RunEvent): Promise<void> => {
+      seq += 1;
+      await db.insert(runEvents).values({
+        runId: job.runId,
+        seq,
+        type: event.type,
+        payload: event,
+      });
+      await redis.publish(
+        `run:${job.runId}`,
+        JSON.stringify(runEventEnvelopeSchema.parse({ seq, event })),
+      );
+    };
+
+    await db
+      .update(runs)
+      .set({ status: "running", startedAt: new Date() })
+      .where(eq(runs.id, job.runId));
+    await persist({
+      type: "status",
+      state: "running",
+      mode: run.mode as "agent" | "plan",
+    });
+
+    const agent = await db.query.agents.findFirst({
+      where: eq(agents.id, run.agentId),
+    });
+    if (!agent) {
+      await markError(
+        db,
+        redis,
+        job.runId,
+        "not_found",
+        "Agent not found",
+        seq,
+      );
+      return;
+    }
+
+    const keyResult = await cursor.withUserKey(db, run.userId, async (apiKey) => {
+      const result = await cursor.startRun({
+        apiKey,
+        cursorAgentId: agent.cursorAgentId,
+        prompt: run.prompt,
+        model: run.model ?? undefined,
+        params: run.params ?? undefined,
+        mode: run.mode as "agent" | "plan",
+        onEvent: persist,
+        onCursorRunId: async (cursorRunId) => {
+          await db
+            .update(runs)
+            .set({ cursorRunId })
+            .where(eq(runs.id, job.runId));
+        },
+        shouldCancel,
+      });
+      if (!result.ok) {
+        throw result.error;
+      }
+      return result.value;
+    });
+
+    if (!keyResult.ok) {
+      await markError(
+        db,
+        redis,
+        job.runId,
+        keyResult.error.code,
+        keyResult.error.message,
+        seq,
+        keyResult.error.details,
+      );
+      return;
+    }
+
+    const output = keyResult.value;
+    if (output.status === "cancelled") {
+      await finalizeCancelled(db, redis, job.runId, run.mode);
+      return;
+    }
+
+    const prBranch = output.git?.branches?.find((b) => b.prUrl);
+    await db
+      .update(runs)
+      .set({
+        status: output.status === "error" ? "error" : "done",
+        finishedAt: new Date(),
+        durationMs: output.durationMs ?? null,
+        prUrl: prBranch?.prUrl ?? null,
+        prBranch: prBranch?.branch ?? null,
+        usage: output.usage ?? null,
+      })
+      .where(eq(runs.id, job.runId));
+
+    if (output.assistantText) {
+      await db.insert(messages).values({
+        id: uuidv7(),
+        runId: job.runId,
+        role: "assistant",
+        content: output.assistantText,
+      });
+    }
+  } catch (error) {
+    const appError = error as {
+      code?: string;
+      message?: string;
+      details?: Record<string, unknown>;
+    };
+    await markError(
+      db,
+      redis,
+      job.runId,
+      appError.code ?? "internal_error",
+      appError.message ?? "Run failed unexpectedly",
+      seq,
+      appError.details,
+    );
+  } finally {
+    cancelSub.disconnect();
   }
 }
 
 /** Reconciles runs stuck in running state using Cursor getRun. */
 export async function reconcileStaleRuns(
   db: Database,
+  redis: RedisClient,
   cursor: CursorService,
   maxAgeMinutes = 30,
 ): Promise<void> {
   const cutoff = new Date(Date.now() - maxAgeMinutes * 60_000);
   const stale = await db.query.runs.findMany({
-    where: (r, { and, eq, lt, isNotNull }) =>
-      and(eq(r.status, "running"), lt(r.startedAt, cutoff), isNotNull(r.cursorRunId)),
+    where: (r, { and, eq, lt, isNotNull, inArray }) =>
+      and(
+        inArray(r.status, ["running", "cancelling"]),
+        lt(r.startedAt, cutoff),
+        isNotNull(r.cursorRunId),
+      ),
     limit: 20,
   });
 
@@ -137,14 +226,71 @@ export async function reconcileStaleRuns(
     if (!status.ok) {
       continue;
     }
-    const terminal = ["finished", "error", "cancelled"].includes(status.value.status);
-    if (terminal) {
-      await db
-        .update(runs)
-        .set({ status: "done", finishedAt: new Date() })
-        .where(eq(runs.id, run.id));
+    const mapped = mapSdkTerminalStatus(status.value.status);
+    if (!mapped) {
+      continue;
     }
+    if (mapped === "cancelled") {
+      await finalizeCancelled(db, redis, run.id, run.mode);
+      continue;
+    }
+    const dbStatus = mapped;
+    await db
+      .update(runs)
+      .set({ status: dbStatus, finishedAt: new Date() })
+      .where(eq(runs.id, run.id));
+    await publishStatusEvent(db, redis, run.id, dbStatus, run.mode);
   }
+}
+
+/** Deletes run events older than retentionDays. */
+export async function purgeOldRunEvents(
+  db: Database,
+  retentionDays: number,
+): Promise<number> {
+  const cutoff = new Date(Date.now() - retentionDays * 86_400_000);
+  const result = await db.execute(
+    sql`DELETE FROM run_events WHERE created_at < ${cutoff}`,
+  );
+  return Number(result.rowCount ?? 0);
+}
+
+async function finalizeCancelled(
+  db: Database,
+  redis: RedisClient,
+  runId: string,
+  mode: string,
+): Promise<void> {
+  await db
+    .update(runs)
+    .set({ status: "done", finishedAt: new Date() })
+    .where(eq(runs.id, runId));
+  await publishStatusEvent(db, redis, runId, "done", mode);
+}
+
+async function publishStatusEvent(
+  db: Database,
+  redis: RedisClient,
+  runId: string,
+  state: "done" | "error" | "running",
+  mode: string,
+): Promise<void> {
+  const seq = (await nextSeq(db, runId)) + 1;
+  const event: RunEvent = {
+    type: "status",
+    state,
+    mode: mode as "agent" | "plan",
+  };
+  await db.insert(runEvents).values({
+    runId,
+    seq,
+    type: "status",
+    payload: event,
+  });
+  await redis.publish(
+    `run:${runId}`,
+    JSON.stringify(runEventEnvelopeSchema.parse({ seq, event })),
+  );
 }
 
 async function nextSeq(db: Database, runId: string): Promise<number> {
@@ -162,6 +308,7 @@ async function markError(
   runId: string,
   code: string,
   message: string,
+  currentSeq: number,
   details?: Record<string, unknown>,
 ): Promise<void> {
   await db
@@ -181,7 +328,7 @@ async function markError(
     provider: details?.["provider"] as string | undefined,
     helpUrl: details?.["helpUrl"] as string | undefined,
   };
-  const seq = (await nextSeq(db, runId)) + 1;
+  const seq = currentSeq + 1;
   await db.insert(runEvents).values({
     runId,
     seq,

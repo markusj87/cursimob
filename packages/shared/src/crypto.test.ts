@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CryptoService } from "./crypto.js";
 
 describe("CryptoService", () => {
-  const svc = CryptoService.fromEnv("dev-master-key-32-bytes-minimum!!");
+  const svc = CryptoService.fromEnv("dev-master-key-32-bytes-minimum!");
 
   it("round-trips encryption", () => {
     const plain = "sk-cursor-test-key-abcdef";

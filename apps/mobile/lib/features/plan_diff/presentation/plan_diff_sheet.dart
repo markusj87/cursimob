@@ -4,6 +4,8 @@ import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/features/chat/presentation/chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 Future<void> showPlanDiffSheet(BuildContext context, ChatState state) {
   return showModalBottomSheet<void>(
@@ -57,7 +59,12 @@ class PlanDiffSheet extends StatelessWidget {
                           ?.codeBg,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     ),
-                    child: SelectableText(patch, style: AppTokens.code),
+                    child: SelectableText(
+                      patch,
+                      style: GoogleFonts.jetBrainsMono(
+                        textStyle: AppTokens.code,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -81,6 +88,17 @@ class PlanDiffSheet extends StatelessWidget {
               if (state.prBranch != null)
                 Text('${l10n.branch}: ${state.prBranch}'),
               const SizedBox(height: AppTokens.spacingMd),
+              FilledButton.icon(
+                onPressed: () async {
+                  final uri = Uri.tryParse(state.prUrl!);
+                  if (uri != null) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+                icon: const Icon(Icons.open_in_new),
+                label: Text(l10n.prOpen),
+              ),
+              const SizedBox(height: AppTokens.spacingSm),
               SelectableText(state.prUrl!),
             ],
           ),
