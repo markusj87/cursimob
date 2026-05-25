@@ -10,7 +10,18 @@ import { ok } from "@cursimob/shared";
 import { uuidv7 } from "uuidv7";
 import { mapSdkTerminalStatus } from "./status-utils.js";
 
-const TERMINAL_STATUSES = new Set(["done", "error"]);
+/** Whether a run has reached a terminal DB status and needs no further work. */
+export function shouldSkipTerminalRun(status: string): boolean {
+  return status === "done" || status === "error";
+}
+
+/** Whether an in-flight run should be resumed from Cursor instead of started fresh. */
+export function shouldResumeExistingRun(run: {
+  status: string;
+  cursorRunId: string | null;
+}): boolean {
+  return run.cursorRunId != null && run.status === "running";
+}
 
 /** Executes a single run job via CursorService and persists events. */
 export async function processRunJob(
@@ -27,7 +38,7 @@ export async function processRunJob(
     return;
   }
 
-  if (TERMINAL_STATUSES.has(run.status)) {
+  if (shouldSkipTerminalRun(run.status)) {
     return;
   }
 
@@ -36,7 +47,7 @@ export async function processRunJob(
     return;
   }
 
-  if (run.cursorRunId && run.status === "running") {
+  if (shouldResumeExistingRun(run)) {
     const agent = await db.query.agents.findFirst({
       where: eq(agents.id, run.agentId),
     });
