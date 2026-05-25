@@ -94,7 +94,6 @@ export async function registerAuthRoutes(
     async (request, reply) => {
       const rotated = await service.rotateRefresh(request.body);
       if (!rotated) {
-        await service.revokeAll("");
         return sendError(reply, 401, {
           code: "unauthorized",
           message: "Invalid refresh token",

@@ -1,0 +1,191 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Swedish (`sv`).
+class AppLocalizationsSv extends AppLocalizations {
+  AppLocalizationsSv([String locale = 'sv']) : super(locale);
+
+  @override
+  String get appTitle => 'cursimob';
+
+  @override
+  String get localeSwitch => 'Språk';
+
+  @override
+  String get localeEnglish => 'English';
+
+  @override
+  String get localeSwedish => 'Svenska';
+
+  @override
+  String get login => 'Logga in';
+
+  @override
+  String get register => 'Registrera';
+
+  @override
+  String get email => 'E-post';
+
+  @override
+  String get password => 'Lösenord';
+
+  @override
+  String get cursorKey => 'Cursor API-nyckel';
+
+  @override
+  String get cursorKeyHint => 'Klistra in din Cursor API-nyckel';
+
+  @override
+  String cursorKeyMasked(String suffix) {
+    return 'Nyckel som slutar på $suffix';
+  }
+
+  @override
+  String get save => 'Spara';
+
+  @override
+  String get sessions => 'Sessioner';
+
+  @override
+  String get newSession => 'Ny session';
+
+  @override
+  String get chat => 'Chatt';
+
+  @override
+  String get send => 'Skicka';
+
+  @override
+  String get stop => 'Stoppa';
+
+  @override
+  String get agentBusy => 'Agenten är upptagen';
+
+  @override
+  String get onboardingTitle => 'Kom igång';
+
+  @override
+  String get onboardingStep1 => 'Skapa ditt konto';
+
+  @override
+  String get onboardingStep2 => 'Lägg till din Cursor API-nyckel';
+
+  @override
+  String get onboardingStep3 => 'Anslut GitHub';
+
+  @override
+  String get onboardingStep4 => 'Välj repo och branch';
+
+  @override
+  String get onboardingNext => 'Fortsätt';
+
+  @override
+  String get onboardingBack => 'Tillbaka';
+
+  @override
+  String get onboardingFinish => 'Slutför';
+
+  @override
+  String get reconnectGit => 'Återanslut GitHub';
+
+  @override
+  String get repo => 'Repository';
+
+  @override
+  String get branch => 'Branch';
+
+  @override
+  String get selectRepo => 'Välj repository';
+
+  @override
+  String get selectBranch => 'Välj branch';
+
+  @override
+  String get usage => 'Användning';
+
+  @override
+  String get budget => 'Budget';
+
+  @override
+  String get tokenCeiling => 'Token-tak';
+
+  @override
+  String get plan => 'Plan';
+
+  @override
+  String get diff => 'Diff';
+
+  @override
+  String get prOpen => 'Öppna pull request';
+
+  @override
+  String prNumber(int number) {
+    return 'PR #$number';
+  }
+
+  @override
+  String get errors => 'Fel';
+
+  @override
+  String get errorGeneric => 'Något gick fel';
+
+  @override
+  String get errorNetwork => 'Nätverksfel. Kontrollera din anslutning.';
+
+  @override
+  String get errorUnauthorized => 'Logga in igen';
+
+  @override
+  String get errorValidation => 'Kontrollera dina uppgifter';
+
+  @override
+  String get retry => 'Försök igen';
+
+  @override
+  String get logout => 'Logga ut';
+
+  @override
+  String get welcome => 'Välkommen till cursimob';
+
+  @override
+  String get welcomeSubtitle => 'Kör Cursor-molnagenter från mobilen';
+
+  @override
+  String get noSessions => 'Inga sessioner ännu';
+
+  @override
+  String get modelPicker => 'Modell';
+
+  @override
+  String get statusQueued => 'I kö';
+
+  @override
+  String get statusRunning => 'Kör';
+
+  @override
+  String get statusDone => 'Klar';
+
+  @override
+  String get statusError => 'Fel';
+
+  @override
+  String get composerHint => 'Fråga agenten…';
+
+  @override
+  String get tokensIn => 'Tokens in';
+
+  @override
+  String get tokensOut => 'Tokens ut';
+
+  @override
+  String get runCount => 'Körningar';
+
+  @override
+  String get gitNotConnected => 'GitHub är inte ansluten';
+
+  @override
+  String get gitConnected => 'GitHub ansluten';
+}

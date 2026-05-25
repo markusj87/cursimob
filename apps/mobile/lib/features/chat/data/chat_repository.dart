@@ -1,0 +1,75 @@
+import 'package:cursimob/core/network/dio_client.dart';
+import 'package:cursimob/core/result/app_error.dart';
+import 'package:cursimob/core/result/result.dart';
+import 'package:cursimob/features/chat/domain/run_event.dart';
+
+class ChatRepository {
+  ChatRepository({required DioClient client}) : _client = client;
+
+  final DioClient _client;
+
+  Future<Result<List<ModelItem>>> listModels() async {
+    try {
+      final models = await _client.getJson(
+        '/me/models',
+        parser: (json) => (json['items'] as List<dynamic>)
+            .map((e) => ModelItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+      return ok(models);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
+  Future<Result<String>> startRun({
+    required String agentId,
+    required String prompt,
+    String? model,
+    String? mode,
+    required String idempotencyKey,
+  }) async {
+    try {
+      final run = await _client.postJson(
+        '/agents/$agentId/runs',
+        data: {
+          'prompt': prompt,
+          if (model != null) 'model': model,
+          if (mode != null) 'mode': mode,
+        },
+        headers: {'Idempotency-Key': idempotencyKey},
+        parser: (json) => json['id'] as String,
+      );
+      return ok(run);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
+  Future<Result<void>> cancelRun(String runId) async {
+    try {
+      await _client.postEmpty('/runs/$runId/cancel');
+      return ok(null);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
+  Future<Result<List<RunEventEnvelope>>> fetchEvents({
+    required String runId,
+    int afterSeq = 0,
+  }) async {
+    try {
+      final events = await _client.getJson(
+        '/runs/$runId/events',
+        query: {'afterSeq': afterSeq},
+        parser: (json) => (json['items'] as List<dynamic>)
+            .map((e) => RunEventEnvelope.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+      return ok(events);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+}

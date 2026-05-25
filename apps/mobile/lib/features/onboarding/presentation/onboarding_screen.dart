@@ -1,0 +1,174 @@
+import 'package:cursimob/app/localization.dart';
+import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/features/keys/presentation/cursor_key_screen.dart';
+import 'package:cursimob/features/onboarding/widgets/step_indicator.dart';
+import 'package:cursimob/features/repo_picker/presentation/repo_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+class OnboardingScreen extends ConsumerStatefulWidget {
+  const OnboardingScreen({super.key});
+
+  @override
+  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  int _step = 0;
+  bool _gitConnected = false;
+  String? _selectedRepo;
+  String? _selectedBranch;
+
+  Future<void> _advance() async {
+    if (_step < 3) {
+      setState(() => _step++);
+      await ref.read(authRepositoryProvider).patchMe({'onboardingStep': _step});
+      return;
+    }
+    await ref.read(authRepositoryProvider).patchMe({'onboardingStep': 4});
+    if (mounted) context.go('/sessions');
+  }
+
+  Future<void> _back() async {
+    if (_step == 0) {
+      context.pop();
+      return;
+    }
+    setState(() => _step--);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.onboardingTitle)),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppTokens.spacingXl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              OnboardingStepIndicator(currentStep: _step, totalSteps: 4),
+              const SizedBox(height: AppTokens.spacingXl),
+              OnboardingStepLabels(step: _step),
+              const SizedBox(height: AppTokens.spacingXl),
+              Expanded(child: _buildStep(context)),
+              Row(
+                children: [
+                  if (_step > 0)
+                    TextButton(onPressed: _back, child: Text(l10n.onboardingBack)),
+                  const Spacer(),
+                  ElevatedButton(
+                    onPressed: _canContinue ? _advance : null,
+                    child: Text(
+                      _step == 3 ? l10n.onboardingFinish : l10n.onboardingNext,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool get _canContinue {
+    return switch (_step) {
+      0 => true,
+      1 => true,
+      2 => _gitConnected,
+      3 => _selectedRepo != null && _selectedBranch != null,
+      _ => false,
+    };
+  }
+
+  Widget _buildStep(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (_step) {
+      0 => Center(
+          child: Text(
+            l10n.onboardingStep1,
+            style: Theme.of(context).textTheme.bodyLarge,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      1 => const CursorKeyScreen(embedded: true),
+      2 => _GitConnectStep(
+          onConnected: () => setState(() => _gitConnected = true),
+        ),
+      3 => RepoPicker(
+          embedded: true,
+          onSelectionChanged: (repo, branch) {
+            setState(() {
+              _selectedRepo = repo;
+              _selectedBranch = branch;
+            });
+          },
+        ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+}
+
+class _GitConnectStep extends ConsumerStatefulWidget {
+  const _GitConnectStep({required this.onConnected});
+
+  final VoidCallback onConnected;
+
+  @override
+  ConsumerState<_GitConnectStep> createState() => _GitConnectStepState();
+}
+
+class _GitConnectStepState extends ConsumerState<_GitConnectStep> {
+  bool _loading = false;
+  bool _connected = false;
+
+  Future<void> _check() async {
+    setState(() => _loading = true);
+    final result = await ref.read(reposRepositoryProvider).checkConnection();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _connected = result.valueOrNull?.connected ?? false;
+    });
+    if (_connected) widget.onConnected();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          _connected ? Icons.check_circle : Icons.link_off,
+          size: 64,
+          color: _connected
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.error,
+        ),
+        const SizedBox(height: AppTokens.spacingLg),
+        Text(
+          _connected ? l10n.gitConnected : l10n.gitNotConnected,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppTokens.spacingXl),
+        ElevatedButton(
+          onPressed: _loading ? null : _check,
+          child: _loading
+              ? const CircularProgressIndicator(strokeWidth: 2)
+              : Text(l10n.reconnectGit),
+        ),
+      ],
+    );
+  }
+}

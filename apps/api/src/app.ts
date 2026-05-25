@@ -10,7 +10,7 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import type { Redis as RedisClient } from "ioredis";
-import Redis from "ioredis";
+import { Redis } from "ioredis";
 import { redactForLog } from "@cursimob/shared";
 import { loadConfig, type AppConfig } from "./config.js";
 import { createDb, type Database } from "./db/index.js";
@@ -44,7 +44,7 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   const config = deps?.config ?? loadConfig();
   const db = deps?.db ?? createDb(config.DATABASE_URL);
   const redis = deps?.redis ?? new Redis(config.REDIS_URL);
-  const crypto = deps?.crypto ?? new CryptoService(config.KEY_ENCRYPTION_KEY);
+  const crypto = deps?.crypto ?? CryptoService.fromEnv(config.KEY_ENCRYPTION_KEY);
   const cursor = deps?.cursor ?? new CursorService(crypto);
   const runQueue = deps?.runQueue ?? createRunQueue(config.REDIS_URL);
   const publisher = deps?.publisher ?? new RunEventPublisher(redis);
