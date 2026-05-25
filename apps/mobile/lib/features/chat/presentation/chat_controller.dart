@@ -9,6 +9,7 @@ import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
 import 'package:cursimob/features/chat/presentation/chat_state.dart';
+import 'package:cursimob/features/chat/presentation/chat_stream_connector.dart';
 import 'package:cursimob/features/sessions/data/agents_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -362,46 +363,53 @@ class ChatController extends StateNotifier<ChatState> {
     );
 
     try {
-      await for (final frame in _wsClient.messages) {
+      await for (final rawFrame in _wsClient.messages) {
         if (generation != _streamGeneration) break;
-        if (frame['type'] == '_reconnecting') {
-          final freshToken = await _ensureAccessToken();
-          if (freshToken != null) {
-            _wsClient.updateAccessToken(freshToken);
-          }
-          state = state.copyWith(
-            streamReconnecting: true,
-            streamDisconnected: false,
-            errorMessage: null,
-            errorCode: null,
-          );
+
+        final ParsedStreamFrame frame;
+        try {
+          frame = ChatStreamConnector.parseFrame(rawFrame);
+        } on FormatException {
           continue;
         }
-        if (frame['type'] == '_closed') {
-          state = state.copyWith(
-            isBusy: false,
-            streamDisconnected: true,
-            streamReconnecting: false,
-            errorMessage: null,
-            errorCode: null,
-          );
-          break;
+
+        switch (frame) {
+          case StreamControlFrame(type: '_reconnecting'):
+            final freshToken = await _ensureAccessToken();
+            if (freshToken != null) {
+              _wsClient.updateAccessToken(freshToken);
+            }
+            state = state.copyWith(
+              streamReconnecting: true,
+              streamDisconnected: false,
+              errorMessage: null,
+              errorCode: null,
+            );
+          case StreamClosedFrame():
+            state = state.copyWith(
+              isBusy: false,
+              streamDisconnected: true,
+              streamReconnecting: false,
+              errorMessage: null,
+              errorCode: null,
+            );
+            return;
+          case StreamErrorFrame(:final message):
+            state = state.copyWith(
+              isBusy: false,
+              status: 'error',
+              errorMessage: message,
+              streamReconnecting: false,
+              streamDisconnected: false,
+            );
+            return;
+          case StreamEventFrame():
+            state = state.copyWith(
+              streamReconnecting: false,
+              streamDisconnected: false,
+            );
+            _applyParsedFrame(frame);
         }
-        if (frame.containsKey('error')) {
-          state = state.copyWith(
-            isBusy: false,
-            status: 'error',
-            errorMessage: frame['error'] as String? ?? 'Stream unauthorized',
-            streamReconnecting: false,
-            streamDisconnected: false,
-          );
-          break;
-        }
-        state = state.copyWith(
-          streamReconnecting: false,
-          streamDisconnected: false,
-        );
-        _handleFrame(frame);
       }
     } on Object {
       if (generation != _streamGeneration) return;
@@ -440,17 +448,11 @@ class ChatController extends StateNotifier<ChatState> {
     await _connectStream(runId);
   }
 
-  void _handleFrame(Map<String, dynamic> frame) {
-    if (frame.containsKey('seq')) {
-      final seq = frame['seq'] as int;
-      final eventJson = frame['event'] as Map<String, dynamic>;
-      final event = RunEvent.fromJson(eventJson);
-      state = state.copyWith(lastSeq: seq);
-      _applyEvent(event);
-      return;
-    }
-    if (frame.containsKey('event')) {
-      final event = RunEvent.fromJson(frame['event'] as Map<String, dynamic>);
+  void _applyParsedFrame(ParsedStreamFrame frame) {
+    if (frame case StreamEventFrame(:final event, :final seq)) {
+      if (seq != null) {
+        state = state.copyWith(lastSeq: seq);
+      }
       _applyEvent(event);
     }
   }
