@@ -9,6 +9,7 @@
     "test": "pnpm -r test",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
+    "check:file-length": "node tooling/scripts/check-file-length.mjs",
     "gen": "pnpm --filter @cursimob/contracts gen"
   },
   "engines": {

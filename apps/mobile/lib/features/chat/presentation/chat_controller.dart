@@ -8,6 +8,8 @@ import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
+import 'package:cursimob/features/chat/presentation/chat_event_applier.dart';
+import 'package:cursimob/features/chat/presentation/chat_history_hydrator.dart';
 import 'package:cursimob/features/chat/presentation/chat_state.dart';
 import 'package:cursimob/features/chat/presentation/chat_stream_connector.dart';
 import 'package:cursimob/features/sessions/data/agents_repository.dart';
@@ -196,43 +198,7 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   Future<void> _hydrateHistory() async {
-    final runsResult = await _chatRepo.listAgentRuns(agentId);
-    if (runsResult.isErr) {
-      state = state.copyWith(errorMessage: runsResult.errorOrNull?.message);
-      return;
-    }
-    final runs = runsResult.valueOrNull ?? [];
-    final completed = runs
-        .where((run) => run.status == 'done' || run.status == 'error')
-        .toList()
-        .reversed
-        .toList();
-
-    final turns = <ChatTurn>[];
-    for (final run in completed) {
-      final detail = await _chatRepo.getRun(run.id);
-      final events = await _chatRepo.fetchEvents(runId: run.id);
-      if (detail.isErr || events.isErr) continue;
-
-      var content = ChatRunContent.empty;
-      for (final envelope in events.valueOrNull ?? const <RunEventEnvelope>[]) {
-        content = content.applyEvent(envelope.event);
-      }
-
-      final prompt = detail.valueOrNull?.prompt ?? '';
-      if (prompt.isNotEmpty) {
-        turns.add(
-          ChatTurn(
-            userPrompt: prompt,
-            assistantText: content.assistantText,
-            toolCalls: List.unmodifiable(content.toolCalls),
-            thinkingText: content.thinkingText,
-            thinkingDurationMs: content.thinkingDurationMs,
-          ),
-        );
-      }
-    }
-
+    final turns = await loadChatHistoryTurns(_chatRepo, agentId);
     if (turns.isNotEmpty) {
       state = state.copyWith(turns: turns);
     }
@@ -284,22 +250,8 @@ class ChatController extends StateNotifier<ChatState> {
     );
   }
 
-  ChatRunContent get _runContent => ChatRunContent(
-    assistantText: state.assistantText,
-    toolCalls: state.toolCalls,
-    thinkingText: state.thinkingText,
-    thinkingDurationMs: state.thinkingDurationMs,
-    thinkingCompleted: state.thinkingCompleted,
-  );
-
-  void _applyRunContent(ChatRunContent content) {
-    state = state.copyWith(
-      assistantText: content.assistantText,
-      toolCalls: content.toolCalls,
-      thinkingText: content.thinkingText,
-      thinkingDurationMs: content.thinkingDurationMs,
-      thinkingCompleted: content.thinkingCompleted,
-    );
+  void _applyEvent(RunEvent event) {
+    state = applyRunEvent(state, event);
   }
 
   Future<String?> _ensureAccessToken() async {
@@ -455,46 +407,6 @@ class ChatController extends StateNotifier<ChatState> {
       }
       _applyEvent(event);
     }
-  }
-
-  void _applyEvent(RunEvent event) {
-    event.when(
-      status: (state_, mode) {
-        var next = state.copyWith(status: state_, mode: mode ?? state.mode);
-        if (state_ == 'done' || state_ == 'error') {
-          next = next.copyWith(isBusy: false, thinkingCompleted: true);
-        }
-        state = next;
-      },
-      message: (_, __) {},
-      thinking: (_, __, ___) {},
-      toolCall: (_, __, ___, ____) {},
-      fileDiff: (path, patch) {
-        state = state.copyWith(diffs: [...state.diffs, (path, patch)]);
-      },
-      plan: (markdown) {
-        state = state.copyWith(planMarkdown: markdown);
-      },
-      pullRequest: (number, url, branch) {
-        state = state.copyWith(prNumber: number, prUrl: url, prBranch: branch);
-      },
-      usage: (tokensIn, tokensOut, _, __) {
-        state = state.copyWith(tokensIn: tokensIn, tokensOut: tokensOut);
-      },
-      error: (code, message, retryable, _, helpUrl) {
-        state = state.copyWith(
-          isBusy: false,
-          status: 'error',
-          errorCode: code,
-          errorMessage: message,
-          errorRetryable: retryable || code == 'agent_not_found',
-          errorHelpUrl: helpUrl,
-          thinkingCompleted: true,
-        );
-      },
-    );
-
-    _applyRunContent(_runContent.applyEvent(event));
   }
 
   Future<void> stop() async {

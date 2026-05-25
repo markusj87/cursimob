@@ -25,6 +25,7 @@ jobs:
       - run: pnpm --filter @cursimob/shared lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm check:file-length
 
   integration:
     runs-on: ubuntu-latest
