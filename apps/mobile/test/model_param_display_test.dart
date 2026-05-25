@@ -18,9 +18,7 @@ void main() {
       ModelParameterDefinition(
         id: 'effort',
         displayName: 'Effort',
-        values: [
-          ModelParameterValue(value: 'max', displayName: 'Max'),
-        ],
+        values: [ModelParameterValue(value: 'max', displayName: 'Max')],
       ),
       ModelParameterDefinition(
         id: 'fast',
@@ -35,27 +33,21 @@ void main() {
 
   test('returns display labels in parameter order', () {
     expect(
-      modelParamDisplayLabels(
-        model,
-        const [
-          ModelParameterValue(id: 'context', value: '1m'),
-          ModelParameterValue(id: 'effort', value: 'max'),
-          ModelParameterValue(id: 'fast', value: 'true'),
-        ],
-      ),
+      modelParamDisplayLabels(model, const [
+        ModelParameterValue(id: 'context', value: '1m'),
+        ModelParameterValue(id: 'effort', value: 'max'),
+        ModelParameterValue(id: 'fast', value: 'true'),
+      ]),
       ['1M', 'Max', 'Fast'],
     );
   });
 
   test('hides false boolean selections', () {
     expect(
-      modelParamDisplayLabels(
-        model,
-        const [
-          ModelParameterValue(id: 'context', value: '300k'),
-          ModelParameterValue(id: 'fast', value: 'false'),
-        ],
-      ),
+      modelParamDisplayLabels(model, const [
+        ModelParameterValue(id: 'context', value: '300k'),
+        ModelParameterValue(id: 'fast', value: 'false'),
+      ]),
       ['300K'],
     );
   });

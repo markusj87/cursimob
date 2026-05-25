@@ -30,8 +30,7 @@ class ChatActivityPanel extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final ext = AppThemeExtension.of(context);
-    final completedTools =
-        toolCalls.where((tool) => tool.isCompleted).length;
+    final completedTools = toolCalls.where((tool) => tool.isCompleted).length;
 
     return Container(
       width: double.infinity,
@@ -60,10 +59,7 @@ class ChatActivityPanel extends StatelessWidget {
             size: 18,
             color: theme.colorScheme.primary,
           ),
-          title: Text(
-            _headerLabel(l10n),
-            style: theme.textTheme.labelLarge,
-          ),
+          title: Text(_headerLabel(l10n), style: theme.textTheme.labelLarge),
           subtitle: toolCalls.isNotEmpty
               ? Text(
                   l10n.chatActivitySteps(completedTools, toolCalls.length),

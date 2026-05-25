@@ -24,9 +24,7 @@ class EmptyState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.spacingXxl,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppTokens.spacingXxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -37,11 +35,7 @@ class EmptyState extends StatelessWidget {
                 color: ext.accentSoft,
                 borderRadius: BorderRadius.circular(AppTokens.radiusLg),
               ),
-              child: Icon(
-                icon,
-                size: 32,
-                color: theme.colorScheme.primary,
-              ),
+              child: Icon(icon, size: 32, color: theme.colorScheme.primary),
             ),
             const SizedBox(height: AppTokens.spacingLg),
             Text(

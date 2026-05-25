@@ -10,7 +10,7 @@ Future<void> showModelPickerSheet(
   required String? selectedId,
   required List<ModelParameterValue> selectedParams,
   required void Function(String? modelId, List<ModelParameterValue> params)
-      onSelected,
+  onSelected,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -40,7 +40,7 @@ class _ModelPickerSheetBody extends StatefulWidget {
   final String? selectedId;
   final List<ModelParameterValue> selectedParams;
   final void Function(String? modelId, List<ModelParameterValue> params)
-      onSelected;
+  onSelected;
 
   @override
   State<_ModelPickerSheetBody> createState() => _ModelPickerSheetBodyState();
@@ -116,13 +116,9 @@ class _ModelPickerSheetBodyState extends State<_ModelPickerSheetBody> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.tune_rounded,
-                      size: 20, color: ext.textSecondary),
+                  Icon(Icons.tune_rounded, size: 20, color: ext.textSecondary),
                   const SizedBox(width: AppTokens.spacingSm),
-                  Text(
-                    l10n.modelPicker,
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  Text(l10n.modelPicker, style: theme.textTheme.titleMedium),
                 ],
               ),
             ),
@@ -254,8 +250,9 @@ class _ModelOptionTile extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 18,
-                  color:
-                      selected ? theme.colorScheme.primary : ext.textSecondary,
+                  color: selected
+                      ? theme.colorScheme.primary
+                      : ext.textSecondary,
                 ),
               ),
               const SizedBox(width: AppTokens.spacingMd),
@@ -280,8 +277,7 @@ class _ModelOptionTile extends StatelessWidget {
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
-                color:
-                    selected ? theme.colorScheme.primary : ext.textMuted,
+                color: selected ? theme.colorScheme.primary : ext.textMuted,
                 size: 20,
               ),
             ],

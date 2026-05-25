@@ -65,10 +65,7 @@ class ChatRepository {
           if (model != null) 'model': model,
           if (params.isNotEmpty)
             'params': params
-                .map((param) => {
-                      'id': param.id,
-                      'value': param.value,
-                    })
+                .map((param) => {'id': param.id, 'value': param.value})
                 .toList(),
           if (mode != null) 'mode': mode,
           if (runInput != null) 'runInput': runInput,

@@ -60,10 +60,7 @@ class AuthShell extends StatelessWidget {
                         const SizedBox(height: AppTokens.spacingXxl),
                       ],
                       if (title != null) ...[
-                        Text(
-                          title!,
-                          style: theme.textTheme.displayMedium,
-                        ),
+                        Text(title!, style: theme.textTheme.displayMedium),
                         if (subtitle != null) ...[
                           const SizedBox(height: AppTokens.spacingSm),
                           Text(

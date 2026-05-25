@@ -6,10 +6,8 @@ part 'run_event.g.dart';
 @Freezed(unionKey: 'type')
 sealed class RunEvent with _$RunEvent {
   @FreezedUnionValue('status')
-  const factory RunEvent.status({
-    required String state,
-    String? mode,
-  }) = StatusRunEvent;
+  const factory RunEvent.status({required String state, String? mode}) =
+      StatusRunEvent;
 
   @FreezedUnionValue('message')
   const factory RunEvent.message({
@@ -39,9 +37,7 @@ sealed class RunEvent with _$RunEvent {
   }) = FileDiffRunEvent;
 
   @FreezedUnionValue('plan')
-  const factory RunEvent.plan({
-    required String markdown,
-  }) = PlanRunEvent;
+  const factory RunEvent.plan({required String markdown}) = PlanRunEvent;
 
   @FreezedUnionValue('pull_request')
   const factory RunEvent.pullRequest({
@@ -73,10 +69,8 @@ sealed class RunEvent with _$RunEvent {
 
 @freezed
 abstract class RunEventEnvelope with _$RunEventEnvelope {
-  const factory RunEventEnvelope({
-    required int seq,
-    required RunEvent event,
-  }) = _RunEventEnvelope;
+  const factory RunEventEnvelope({required int seq, required RunEvent event}) =
+      _RunEventEnvelope;
 
   factory RunEventEnvelope.fromJson(Map<String, dynamic> json) =>
       _$RunEventEnvelopeFromJson(json);

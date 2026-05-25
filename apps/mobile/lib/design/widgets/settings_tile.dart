@@ -26,8 +26,9 @@ class SettingsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final ext = AppThemeExtension.of(context);
-    final foreground =
-        destructive ? theme.colorScheme.error : theme.colorScheme.onSurface;
+    final foreground = destructive
+        ? theme.colorScheme.error
+        : theme.colorScheme.onSurface;
 
     return InkWell(
       onTap: onTap,
@@ -76,11 +77,7 @@ class SettingsTile extends StatelessWidget {
               const SizedBox(width: AppTokens.spacingSm),
               trailing!,
             ] else if (onTap != null)
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: ext.textMuted,
-              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: ext.textMuted),
           ],
         ),
       ),

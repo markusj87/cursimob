@@ -236,9 +236,13 @@ class _ChatComposerState extends State<ChatComposer> {
                                 ComposerInteractionMode.agent,
                               );
                             case _ComposerMenuAction.plan:
-                              widget.onModeSelected(ComposerInteractionMode.plan);
+                              widget.onModeSelected(
+                                ComposerInteractionMode.plan,
+                              );
                             case _ComposerMenuAction.ask:
-                              widget.onModeSelected(ComposerInteractionMode.ask);
+                              widget.onModeSelected(
+                                ComposerInteractionMode.ask,
+                              );
                             case _ComposerMenuAction.debug:
                               widget.onModeSelected(
                                 ComposerInteractionMode.debug,
@@ -347,8 +351,7 @@ class _ChatComposerState extends State<ChatComposer> {
                           color: canSend
                               ? theme.colorScheme.primary
                               : ext.surfaceHigh,
-                          foreground:
-                              canSend ? Colors.white : ext.textMuted,
+                          foreground: canSend ? Colors.white : ext.textMuted,
                           onTap: canSend ? _submit : null,
                         ),
                     ],

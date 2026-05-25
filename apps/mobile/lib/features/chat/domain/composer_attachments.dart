@@ -29,10 +29,7 @@ class ComposerImageAttachment {
   final String fileName;
 
   Map<String, dynamic> toRunInputJson() {
-    return {
-      'data': base64Encode(bytes),
-      'mimeType': mimeType,
-    };
+    return {'data': base64Encode(bytes), 'mimeType': mimeType};
   }
 }
 
@@ -50,10 +47,7 @@ class ComposerSkill {
   final String prompt;
 
   Map<String, dynamic> toRunInputJsonEntry() {
-    return {
-      'description': description,
-      'prompt': prompt,
-    };
+    return {'description': description, 'prompt': prompt};
   }
 }
 

@@ -22,9 +22,8 @@ class ChatRunContent {
   ChatRunContent applyEvent(RunEvent event) {
     return event.when(
       status: (_, __) => this,
-      message: (_, deltaText) => copyWith(
-        assistantText: assistantText + deltaText,
-      ),
+      message: (_, deltaText) =>
+          copyWith(assistantText: assistantText + deltaText),
       thinking: (deltaText, completed, durationMs) {
         if (completed ?? false) {
           return copyWith(

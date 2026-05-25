@@ -5,11 +5,7 @@ import 'package:flutter/material.dart';
 /// Designed to sit behind hero screens (splash, auth) without overwhelming
 /// the content. Works for both light and dark themes.
 class AppBackground extends StatelessWidget {
-  const AppBackground({
-    super.key,
-    required this.child,
-    this.intensity = 1.0,
-  });
+  const AppBackground({super.key, required this.child, this.intensity = 1.0});
 
   final Widget child;
 

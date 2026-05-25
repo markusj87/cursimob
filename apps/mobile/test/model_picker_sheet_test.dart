@@ -66,10 +66,7 @@ void main() {
                   id: 'reasoning_effort',
                   displayName: 'Reasoning',
                   values: [
-                    ModelParameterValue(
-                      value: 'medium',
-                      displayName: 'Medium',
-                    ),
+                    ModelParameterValue(value: 'medium', displayName: 'Medium'),
                     ModelParameterValue(
                       value: 'extra_high',
                       displayName: 'Extra High',
