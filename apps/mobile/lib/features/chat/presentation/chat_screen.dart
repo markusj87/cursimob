@@ -8,6 +8,7 @@ import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
 import 'package:cursimob/features/chat/domain/chat_run_content.dart';
 import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
+import 'package:cursimob/features/chat/domain/chat_turn.dart';
 import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
@@ -23,24 +24,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class ChatTurn {
-  const ChatTurn({
-    required this.userPrompt,
-    this.assistantText = '',
-    this.toolCalls = const [],
-    this.thinkingText = '',
-    this.thinkingDurationMs,
-  });
-
-  final String userPrompt;
-  final String assistantText;
-  final List<ChatToolCall> toolCalls;
-  final String thinkingText;
-  final int? thinkingDurationMs;
-
-  bool get hasActivity => thinkingText.isNotEmpty || toolCalls.isNotEmpty;
-}
-
 class ChatController extends StateNotifier<ChatState> {
   ChatController({
     required this.agentId,
@@ -49,12 +32,12 @@ class ChatController extends StateNotifier<ChatState> {
     required AuthRepository authRepo,
     required TokenStorage tokenStorage,
     WsClient? wsClient,
-  })  : _chatRepo = chatRepo,
-        _agentsRepo = agentsRepo,
-        _authRepo = authRepo,
-        _tokenStorage = tokenStorage,
-        _wsClient = wsClient ?? WsClient(),
-        super(const ChatState()) {
+  }) : _chatRepo = chatRepo,
+       _agentsRepo = agentsRepo,
+       _authRepo = authRepo,
+       _tokenStorage = tokenStorage,
+       _wsClient = wsClient ?? WsClient(),
+       super(const ChatState()) {
     _init();
   }
 
@@ -67,19 +50,13 @@ class ChatController extends StateNotifier<ChatState> {
   int _streamGeneration = 0;
 
   Future<void> _init() async {
-    await Future.wait([
-      _loadModels(),
-      _loadAgentDefaults(),
-      _hydrateHistory(),
-    ]);
+    await Future.wait([_loadModels(), _loadAgentDefaults(), _hydrateHistory()]);
   }
 
   Future<void> _loadModels() async {
     final result = await _chatRepo.listModels();
     if (result.isErr) {
-      state = state.copyWith(
-        errorMessage: result.errorOrNull?.message,
-      );
+      state = state.copyWith(errorMessage: result.errorOrNull?.message);
       return;
     }
     state = state.copyWith(models: result.valueOrNull ?? []);
@@ -168,8 +145,7 @@ class ChatController extends StateNotifier<ChatState> {
 
     final needsRepair = repairIfMissing || state.errorCode == 'agent_not_found';
 
-    final interactionMode =
-        mode ?? ComposerInteractionMode.fromApi(state.mode);
+    final interactionMode = mode ?? ComposerInteractionMode.fromApi(state.mode);
     final runInput = ChatSendPayload(
       prompt: prompt,
       mode: interactionMode,
@@ -318,12 +294,12 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   ChatRunContent get _runContent => ChatRunContent(
-        assistantText: state.assistantText,
-        toolCalls: state.toolCalls,
-        thinkingText: state.thinkingText,
-        thinkingDurationMs: state.thinkingDurationMs,
-        thinkingCompleted: state.thinkingCompleted,
-      );
+    assistantText: state.assistantText,
+    toolCalls: state.toolCalls,
+    thinkingText: state.thinkingText,
+    thinkingDurationMs: state.thinkingDurationMs,
+    thinkingCompleted: state.thinkingCompleted,
+  );
 
   void _applyRunContent(ChatRunContent content) {
     state = state.copyWith(
@@ -502,25 +478,16 @@ class ChatController extends StateNotifier<ChatState> {
       thinking: (_, __, ___) {},
       toolCall: (_, __, ___, ____) {},
       fileDiff: (path, patch) {
-        state = state.copyWith(
-          diffs: [...state.diffs, (path, patch)],
-        );
+        state = state.copyWith(diffs: [...state.diffs, (path, patch)]);
       },
       plan: (markdown) {
         state = state.copyWith(planMarkdown: markdown);
       },
       pullRequest: (number, url, branch) {
-        state = state.copyWith(
-          prNumber: number,
-          prUrl: url,
-          prBranch: branch,
-        );
+        state = state.copyWith(prNumber: number, prUrl: url, prBranch: branch);
       },
       usage: (tokensIn, tokensOut, _, __) {
-        state = state.copyWith(
-          tokensIn: tokensIn,
-          tokensOut: tokensOut,
-        );
+        state = state.copyWith(tokensIn: tokensIn, tokensOut: tokensOut);
       },
       error: (code, message, retryable, _, helpUrl) {
         state = state.copyWith(
@@ -737,17 +704,18 @@ ModelItem? _modelForId(List<ModelItem> models, String? id) {
 }
 
 final chatControllerProvider =
-    StateNotifierProvider.family<ChatController, ChatState, String>(
-  (ref, agentId) {
-    return ChatController(
-      agentId: agentId,
-      chatRepo: ref.watch(chatRepositoryProvider),
-      agentsRepo: ref.watch(agentsRepositoryProvider),
-      authRepo: ref.watch(authRepositoryProvider),
-      tokenStorage: ref.watch(tokenStorageProvider),
-    );
-  },
-);
+    StateNotifierProvider.family<ChatController, ChatState, String>((
+      ref,
+      agentId,
+    ) {
+      return ChatController(
+        agentId: agentId,
+        chatRepo: ref.watch(chatRepositoryProvider),
+        agentsRepo: ref.watch(agentsRepositoryProvider),
+        authRepo: ref.watch(authRepositoryProvider),
+        tokenStorage: ref.watch(tokenStorageProvider),
+      );
+    });
 
 class ChatScreen extends ConsumerWidget {
   const ChatScreen({super.key, required this.agentId});
@@ -782,8 +750,8 @@ class ChatScreen extends ConsumerWidget {
               Text(
                 '${repoNameFromUrl(state.repoUrl!)} · ${state.baseBranch!}',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

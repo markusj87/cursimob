@@ -4,7 +4,7 @@ import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/empty_state.dart';
 import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
 import 'package:cursimob/features/chat/presentation/chat_activity_panel.dart';
-import 'package:cursimob/features/chat/presentation/chat_screen.dart';
+import 'package:cursimob/features/chat/domain/chat_turn.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
@@ -45,7 +45,9 @@ class _ChatMessageListState extends State<ChatMessageList> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom(animated: false));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollToBottom(animated: false),
+    );
   }
 
   @override
@@ -111,8 +113,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
 
   @override
   Widget build(BuildContext context) {
-    final hasCurrent = (widget.userPrompt != null &&
-            widget.userPrompt!.isNotEmpty) ||
+    final hasCurrent =
+        (widget.userPrompt != null && widget.userPrompt!.isNotEmpty) ||
         widget.assistantText.isNotEmpty ||
         widget.toolCalls.isNotEmpty ||
         widget.thinkingText.isNotEmpty;
@@ -271,8 +273,7 @@ class _AssistantBubble extends StatelessWidget {
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>();
     final surface = ext?.surfaceElevated ?? theme.colorScheme.surface;
-    final border =
-        ext?.border ?? theme.colorScheme.outlineVariant;
+    final border = ext?.border ?? theme.colorScheme.outlineVariant;
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
