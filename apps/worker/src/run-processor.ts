@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Redis as RedisClient } from "ioredis";
 import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import type { RunEvent } from "@cursimob/contracts";
@@ -287,7 +287,7 @@ export async function reconcileStaleRuns(
 ): Promise<void> {
   const cutoff = new Date(Date.now() - maxAgeMinutes * 60_000);
   const stale = await db.query.runs.findMany({
-    where: (r, { and, eq, lt, isNotNull, inArray }) =>
+    where: (r, { and, lt, isNotNull, inArray }) =>
       and(
         inArray(r.status, ["running", "cancelling"]),
         lt(r.startedAt, cutoff),

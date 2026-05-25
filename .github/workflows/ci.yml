@@ -21,6 +21,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @cursimob/contracts gen:check
       - run: pnpm --filter @cursimob/api lint
+      - run: pnpm --filter @cursimob/worker lint
+      - run: pnpm --filter @cursimob/shared lint
       - run: pnpm typecheck
       - run: pnpm test
 
