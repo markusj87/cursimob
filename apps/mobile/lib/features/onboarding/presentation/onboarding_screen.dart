@@ -1,5 +1,6 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/core/result/error_display.dart';
 import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/app_background.dart';
@@ -59,8 +60,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!mounted) return;
       if (patch.isErr) {
         setState(() {
-          _errorMessage =
-              patch.errorOrNull?.message ?? context.l10n.errorGeneric;
+          _errorMessage = patch.errorOrNull != null
+              ? localizedErrorMessage(context, patch.errorOrNull!)
+              : context.l10n.errorGeneric;
         });
         return;
       }

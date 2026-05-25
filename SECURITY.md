@@ -6,6 +6,8 @@
 
 Email security reports privately to the maintainers (configure your fork's security contact before production use). Include steps to reproduce, impact assessment, and affected versions.
 
+For privacy and legal requests, use the same contact with subject lines **Legal — Privacy** or **Legal — Terms**.
+
 We aim to acknowledge reports within 72 hours.
 
 ## Threat model

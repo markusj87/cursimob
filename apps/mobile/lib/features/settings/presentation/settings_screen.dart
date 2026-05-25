@@ -8,6 +8,7 @@ import 'package:cursimob/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -72,6 +73,37 @@ class SettingsScreen extends ConsumerWidget {
                 title: l10n.settingsUsage,
                 subtitle: l10n.settingsUsageSubtitle,
                 onTap: () => context.push('/usage'),
+              ),
+              SettingsTile(
+                icon: Icons.delete_forever_rounded,
+                title: l10n.settingsDeleteAccount,
+                subtitle: l10n.settingsDeleteAccountSubtitle,
+                destructive: true,
+                onTap: () => _deleteAccount(context, ref),
+              ),
+            ],
+          ),
+          GroupLabel(l10n.settingsLegal),
+          SettingsGroup(
+            children: [
+              SettingsTile(
+                icon: Icons.description_outlined,
+                title: l10n.settingsTerms,
+                onTap: () => context.push('/legal/terms'),
+              ),
+              SettingsTile(
+                icon: Icons.shield_outlined,
+                title: l10n.settingsPrivacy,
+                onTap: () => context.push('/legal/privacy'),
+              ),
+              SettingsTile(
+                icon: Icons.open_in_new_rounded,
+                title: l10n.settingsThirdParty,
+                subtitle: l10n.settingsThirdPartySubtitle,
+                onTap: () => launchUrl(
+                  Uri.parse('https://cursor.com/terms'),
+                  mode: LaunchMode.externalApplication,
+                ),
               ),
             ],
           ),
@@ -202,6 +234,65 @@ class SettingsScreen extends ConsumerWidget {
     ref.invalidate(authSessionProvider);
     ref.invalidate(userProfileProvider);
     if (context.mounted) context.go('/');
+  }
+
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final passwordController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.settingsDeleteAccountConfirmTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.settingsDeleteAccountConfirmBody),
+              const SizedBox(height: AppTokens.spacingLg),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l10n.settingsDeleteAccountPasswordHint,
+                ),
+                autofocus: true,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.settingsDeleteAccountConfirmAction),
+            ),
+          ],
+        );
+      },
+    );
+    final password = passwordController.text;
+    passwordController.dispose();
+    if (confirmed != true || password.isEmpty || !context.mounted) return;
+
+    final result = await ref
+        .read(authRepositoryProvider)
+        .deleteAccount(password: password);
+    if (!context.mounted) return;
+    if (result.isOk) {
+      ref.invalidate(authSessionProvider);
+      ref.invalidate(userProfileProvider);
+      context.go('/login');
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.settingsDeleteAccountFailed)),
+    );
   }
 }
 

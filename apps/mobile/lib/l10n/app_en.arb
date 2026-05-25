@@ -73,8 +73,10 @@
   "errors": "Errors",
   "errorGeneric": "Something went wrong",
   "errorNetwork": "Network error. Check your connection.",
+  "connectionErrorBody": "Could not reach the cursimob server. Make sure the API is running and try again.",
   "errorUnauthorized": "Please log in again",
   "errorValidation": "Please check your input",
+  "errorAgentNotFound": "This Cursor cloud agent is missing. Try sending your message again.",
   "retry": "Retry",
   "logout": "Log out",
   "welcome": "Run Cursor agents from anywhere",
@@ -95,6 +97,35 @@
   "statusError": "Error",
   "statusIdle": "Idle",
   "composerHint": "Message your agent…",
+  "composerAdd": "Add context",
+  "composerModeAgent": "Agent",
+  "composerModePlan": "Plan",
+  "composerModeAsk": "Ask",
+  "composerModeDebug": "Debug",
+  "composerAttachImage": "Image",
+  "composerSkillsTitle": "Skills",
+  "chatThinking": "Thinking",
+  "chatWorking": "Working",
+  "chatThoughtComplete": "Finished thinking",
+  "chatThoughtForSeconds": "Thought for {seconds}s",
+  "@chatThoughtForSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivitySteps": "{completed} of {total} steps",
+  "@chatActivitySteps": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "chatEmptyTitle": "Ask anything",
   "chatEmptyBody": "Describe what you want the agent to do. It can read code, edit files and open PRs.",
   "tokensIn": "Tokens in",
@@ -131,6 +162,19 @@
   "settingsLegal": "Legal",
   "settingsPrivacy": "Privacy policy",
   "settingsTerms": "Terms of service",
+  "settingsThirdParty": "Third-party services",
+  "settingsThirdPartySubtitle": "Cursor runs agents under its own terms and privacy policy",
+  "settingsDeleteAccount": "Delete account",
+  "settingsDeleteAccountSubtitle": "Permanently remove your account and stored data",
+  "settingsDeleteAccountConfirmTitle": "Delete your account?",
+  "settingsDeleteAccountConfirmBody": "This permanently deletes your account, encrypted Cursor key, sessions, and chat history. This cannot be undone.",
+  "settingsDeleteAccountConfirmAction": "Delete account",
+  "settingsDeleteAccountPasswordHint": "Enter your password to confirm",
+  "settingsDeleteAccountFailed": "Could not delete account. Check your password and try again.",
+  "registerLegalConsentLead": "I agree to the",
+  "registerLegalConsentAnd": "and",
+  "registerAcceptRequired": "Accept the terms to continue",
+  "legalLoadFailed": "Could not load this document",
   "viewAll": "View all",
   "agentsRecent": "Recent",
   "agentsAll": "All sessions"

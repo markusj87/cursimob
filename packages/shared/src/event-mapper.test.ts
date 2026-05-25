@@ -17,6 +17,20 @@ describe("event envelope mapping", () => {
     });
   });
 
+  it("ignores non-status SDK stream messages", () => {
+    const ctx = { mode: "agent", planBuffer: "", assistantBuffer: "" };
+    expect(
+      mapSdkMessage(
+        {
+          type: "assistant",
+          message: { content: [{ type: "text", text: "hello" }] },
+        },
+        ctx,
+      ),
+    ).toEqual([]);
+    expect(ctx.assistantBuffer).toBe("");
+  });
+
   it("synthesizes message deltas from onDelta", () => {
     const ctx = { mode: "agent", planBuffer: "", assistantBuffer: "" };
     const events = mapInteractionUpdate(
@@ -26,6 +40,46 @@ describe("event envelope mapping", () => {
     expect(events).toEqual([
       { type: "message", role: "assistant", deltaText: "hello" },
     ]);
+    expect(ctx.assistantBuffer).toBe("hello");
+  });
+
+  it("maps thinking and tool call interaction updates", () => {
+    const ctx = { mode: "agent", planBuffer: "", assistantBuffer: "" };
+    expect(
+      mapInteractionUpdate({ type: "thinking-delta", text: "Planning" }, ctx),
+    ).toEqual([{ type: "thinking", deltaText: "Planning" }]);
+
+    const started = mapInteractionUpdate(
+      {
+        type: "tool-call-started",
+        callId: "call-1",
+        toolCall: { name: "read_file", args: { path: "lib/main.dart" } },
+      },
+      ctx,
+    );
+    expect(started[0]).toEqual({
+      type: "tool_call",
+      callId: "call-1",
+      name: "read_file",
+      summary: "lib/main.dart",
+      status: "running",
+    });
+
+    const completed = mapInteractionUpdate(
+      {
+        type: "tool-call-completed",
+        callId: "call-1",
+        toolCall: { name: "read_file", args: { path: "lib/main.dart" } },
+      },
+      ctx,
+    );
+    expect(completed[0]).toEqual({
+      type: "tool_call",
+      callId: "call-1",
+      name: "read_file",
+      summary: "lib/main.dart",
+      status: "completed",
+    });
   });
 
   it("builds terminal plan and PR events", () => {

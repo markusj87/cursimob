@@ -10,10 +10,10 @@ import {
   type ZodTypeProvider,
 } from "fastify-type-provider-zod";
 import type { Redis as RedisClient } from "ioredis";
-import { Redis } from "ioredis";
 import { redactForLog } from "@cursimob/shared";
 import { loadConfig, type AppConfig } from "./config.js";
 import { createDb, type Database } from "./db/index.js";
+import { createRedisClient, closeRedisClient } from "./lib/redis.js";
 import { registerHealthRoutes } from "./modules/health/routes.js";
 import { registerAuthRoutes } from "./modules/auth/routes.js";
 import { registerKeysRoutes } from "./modules/keys/routes.js";
@@ -43,11 +43,6 @@ export interface AppDeps {
 export async function buildApp(deps?: Partial<AppDeps>) {
   const config = deps?.config ?? loadConfig();
   const db = deps?.db ?? createDb(config.DATABASE_URL);
-  const redis = deps?.redis ?? new Redis(config.REDIS_URL);
-  const crypto = deps?.crypto ?? CryptoService.fromEnv(config.KEY_ENCRYPTION_KEY);
-  const cursor = deps?.cursor ?? new CursorService(crypto);
-  const runQueue = deps?.runQueue ?? createRunQueue(config.REDIS_URL);
-  const publisher = deps?.publisher ?? new RunEventPublisher(redis);
 
   const app = Fastify({
     bodyLimit: config.BODY_LIMIT_BYTES,
@@ -74,6 +69,14 @@ export async function buildApp(deps?: Partial<AppDeps>) {
       },
     },
   }).withTypeProvider<ZodTypeProvider>();
+
+  const redis =
+    deps?.redis ?? createRedisClient(config.REDIS_URL, app.log);
+
+  const crypto = deps?.crypto ?? CryptoService.fromEnv(config.KEY_ENCRYPTION_KEY);
+  const cursor = deps?.cursor ?? new CursorService(crypto);
+  const runQueue = deps?.runQueue ?? createRunQueue(config.REDIS_URL);
+  const publisher = deps?.publisher ?? new RunEventPublisher(redis);
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -112,6 +115,13 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   await registerRunsRoutes(app, fullDeps);
   await registerUsageRoutes(app, fullDeps);
   await registerStreamRoutes(app, fullDeps);
+
+  app.addHook("onClose", async () => {
+    await runQueue.close();
+    if (deps?.redis == null) {
+      await closeRedisClient(redis);
+    }
+  });
 
   app.setErrorHandler((error, _req, reply) => {
     app.log.error(error);

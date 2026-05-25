@@ -1,3 +1,4 @@
+import { runInputSchema, runModeSchema } from "@cursimob/contracts";
 import { z } from "zod";
 
 export const MAX_PASSWORD_LENGTH = 128;
@@ -41,6 +42,12 @@ export const patchMeSchema = z
   })
   .strict();
 
+export const deleteAccountSchema = z
+  .object({
+    password: z.string().min(1).max(MAX_PASSWORD_LENGTH),
+  })
+  .strict();
+
 export const createAgentSchema = z
   .object({
     title: z.string().min(1).max(100).optional(),
@@ -55,7 +62,7 @@ export const createAgentSchema = z
       )
       .max(20)
       .optional(),
-    defaultMode: z.enum(["agent", "plan"]).optional(),
+    defaultMode: runModeSchema.optional(),
   })
   .strict();
 
@@ -71,7 +78,8 @@ export const startRunSchema = z
       )
       .max(20)
       .optional(),
-    mode: z.enum(["agent", "plan"]).optional(),
+    mode: runModeSchema.optional(),
+    runInput: runInputSchema.optional(),
   })
   .strict();
 
@@ -87,7 +95,7 @@ export const patchAgentSchema = z
       )
       .max(20)
       .optional(),
-    defaultMode: z.enum(["agent", "plan"]).optional(),
+    defaultMode: runModeSchema.optional(),
   })
   .strict();
 

@@ -17,10 +17,18 @@ sealed class RunEvent with _$RunEvent {
     required String deltaText,
   }) = MessageRunEvent;
 
+  @FreezedUnionValue('thinking')
+  const factory RunEvent.thinking({
+    String? deltaText,
+    bool? completed,
+    int? durationMs,
+  }) = ThinkingRunEvent;
+
   @FreezedUnionValue('tool_call')
   const factory RunEvent.toolCall({
     required String name,
     required String summary,
+    String? callId,
     String? status,
   }) = ToolCallRunEvent;
 

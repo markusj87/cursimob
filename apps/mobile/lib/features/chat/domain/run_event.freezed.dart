@@ -23,6 +23,10 @@ RunEvent _$RunEventFromJson(
           return MessageRunEvent.fromJson(
             json
           );
+                case 'thinking':
+          return ThinkingRunEvent.fromJson(
+            json
+          );
                 case 'tool_call':
           return ToolCallRunEvent.fromJson(
             json
@@ -105,12 +109,13 @@ extension RunEventPatterns on RunEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( StatusRunEvent value)?  status,TResult Function( MessageRunEvent value)?  message,TResult Function( ToolCallRunEvent value)?  toolCall,TResult Function( FileDiffRunEvent value)?  fileDiff,TResult Function( PlanRunEvent value)?  plan,TResult Function( PullRequestRunEvent value)?  pullRequest,TResult Function( UsageRunEvent value)?  usage,TResult Function( ErrorRunEvent value)?  error,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( StatusRunEvent value)?  status,TResult Function( MessageRunEvent value)?  message,TResult Function( ThinkingRunEvent value)?  thinking,TResult Function( ToolCallRunEvent value)?  toolCall,TResult Function( FileDiffRunEvent value)?  fileDiff,TResult Function( PlanRunEvent value)?  plan,TResult Function( PullRequestRunEvent value)?  pullRequest,TResult Function( UsageRunEvent value)?  usage,TResult Function( ErrorRunEvent value)?  error,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case StatusRunEvent() when status != null:
 return status(_that);case MessageRunEvent() when message != null:
-return message(_that);case ToolCallRunEvent() when toolCall != null:
+return message(_that);case ThinkingRunEvent() when thinking != null:
+return thinking(_that);case ToolCallRunEvent() when toolCall != null:
 return toolCall(_that);case FileDiffRunEvent() when fileDiff != null:
 return fileDiff(_that);case PlanRunEvent() when plan != null:
 return plan(_that);case PullRequestRunEvent() when pullRequest != null:
@@ -134,12 +139,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( StatusRunEvent value)  status,required TResult Function( MessageRunEvent value)  message,required TResult Function( ToolCallRunEvent value)  toolCall,required TResult Function( FileDiffRunEvent value)  fileDiff,required TResult Function( PlanRunEvent value)  plan,required TResult Function( PullRequestRunEvent value)  pullRequest,required TResult Function( UsageRunEvent value)  usage,required TResult Function( ErrorRunEvent value)  error,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( StatusRunEvent value)  status,required TResult Function( MessageRunEvent value)  message,required TResult Function( ThinkingRunEvent value)  thinking,required TResult Function( ToolCallRunEvent value)  toolCall,required TResult Function( FileDiffRunEvent value)  fileDiff,required TResult Function( PlanRunEvent value)  plan,required TResult Function( PullRequestRunEvent value)  pullRequest,required TResult Function( UsageRunEvent value)  usage,required TResult Function( ErrorRunEvent value)  error,}){
 final _that = this;
 switch (_that) {
 case StatusRunEvent():
 return status(_that);case MessageRunEvent():
-return message(_that);case ToolCallRunEvent():
+return message(_that);case ThinkingRunEvent():
+return thinking(_that);case ToolCallRunEvent():
 return toolCall(_that);case FileDiffRunEvent():
 return fileDiff(_that);case PlanRunEvent():
 return plan(_that);case PullRequestRunEvent():
@@ -159,12 +165,13 @@ return error(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( StatusRunEvent value)?  status,TResult? Function( MessageRunEvent value)?  message,TResult? Function( ToolCallRunEvent value)?  toolCall,TResult? Function( FileDiffRunEvent value)?  fileDiff,TResult? Function( PlanRunEvent value)?  plan,TResult? Function( PullRequestRunEvent value)?  pullRequest,TResult? Function( UsageRunEvent value)?  usage,TResult? Function( ErrorRunEvent value)?  error,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( StatusRunEvent value)?  status,TResult? Function( MessageRunEvent value)?  message,TResult? Function( ThinkingRunEvent value)?  thinking,TResult? Function( ToolCallRunEvent value)?  toolCall,TResult? Function( FileDiffRunEvent value)?  fileDiff,TResult? Function( PlanRunEvent value)?  plan,TResult? Function( PullRequestRunEvent value)?  pullRequest,TResult? Function( UsageRunEvent value)?  usage,TResult? Function( ErrorRunEvent value)?  error,}){
 final _that = this;
 switch (_that) {
 case StatusRunEvent() when status != null:
 return status(_that);case MessageRunEvent() when message != null:
-return message(_that);case ToolCallRunEvent() when toolCall != null:
+return message(_that);case ThinkingRunEvent() when thinking != null:
+return thinking(_that);case ToolCallRunEvent() when toolCall != null:
 return toolCall(_that);case FileDiffRunEvent() when fileDiff != null:
 return fileDiff(_that);case PlanRunEvent() when plan != null:
 return plan(_that);case PullRequestRunEvent() when pullRequest != null:
@@ -187,12 +194,13 @@ return error(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String state,  String? mode)?  status,TResult Function( String role,  String deltaText)?  message,TResult Function( String name,  String summary,  String? status)?  toolCall,TResult Function( String path,  String patch)?  fileDiff,TResult Function( String markdown)?  plan,TResult Function( int number,  String url,  String branch)?  pullRequest,TResult Function( int? tokensIn,  int? tokensOut,  int? cacheReadTokens,  int? cacheWriteTokens)?  usage,TResult Function( String code,  String message,  bool retryable,  String? provider,  String? helpUrl)?  error,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String state,  String? mode)?  status,TResult Function( String role,  String deltaText)?  message,TResult Function( String? deltaText,  bool? completed,  int? durationMs)?  thinking,TResult Function( String name,  String summary,  String? callId,  String? status)?  toolCall,TResult Function( String path,  String patch)?  fileDiff,TResult Function( String markdown)?  plan,TResult Function( int number,  String url,  String branch)?  pullRequest,TResult Function( int? tokensIn,  int? tokensOut,  int? cacheReadTokens,  int? cacheWriteTokens)?  usage,TResult Function( String code,  String message,  bool retryable,  String? provider,  String? helpUrl)?  error,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case StatusRunEvent() when status != null:
 return status(_that.state,_that.mode);case MessageRunEvent() when message != null:
-return message(_that.role,_that.deltaText);case ToolCallRunEvent() when toolCall != null:
-return toolCall(_that.name,_that.summary,_that.status);case FileDiffRunEvent() when fileDiff != null:
+return message(_that.role,_that.deltaText);case ThinkingRunEvent() when thinking != null:
+return thinking(_that.deltaText,_that.completed,_that.durationMs);case ToolCallRunEvent() when toolCall != null:
+return toolCall(_that.name,_that.summary,_that.callId,_that.status);case FileDiffRunEvent() when fileDiff != null:
 return fileDiff(_that.path,_that.patch);case PlanRunEvent() when plan != null:
 return plan(_that.markdown);case PullRequestRunEvent() when pullRequest != null:
 return pullRequest(_that.number,_that.url,_that.branch);case UsageRunEvent() when usage != null:
@@ -215,12 +223,13 @@ return error(_that.code,_that.message,_that.retryable,_that.provider,_that.helpU
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String state,  String? mode)  status,required TResult Function( String role,  String deltaText)  message,required TResult Function( String name,  String summary,  String? status)  toolCall,required TResult Function( String path,  String patch)  fileDiff,required TResult Function( String markdown)  plan,required TResult Function( int number,  String url,  String branch)  pullRequest,required TResult Function( int? tokensIn,  int? tokensOut,  int? cacheReadTokens,  int? cacheWriteTokens)  usage,required TResult Function( String code,  String message,  bool retryable,  String? provider,  String? helpUrl)  error,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String state,  String? mode)  status,required TResult Function( String role,  String deltaText)  message,required TResult Function( String? deltaText,  bool? completed,  int? durationMs)  thinking,required TResult Function( String name,  String summary,  String? callId,  String? status)  toolCall,required TResult Function( String path,  String patch)  fileDiff,required TResult Function( String markdown)  plan,required TResult Function( int number,  String url,  String branch)  pullRequest,required TResult Function( int? tokensIn,  int? tokensOut,  int? cacheReadTokens,  int? cacheWriteTokens)  usage,required TResult Function( String code,  String message,  bool retryable,  String? provider,  String? helpUrl)  error,}) {final _that = this;
 switch (_that) {
 case StatusRunEvent():
 return status(_that.state,_that.mode);case MessageRunEvent():
-return message(_that.role,_that.deltaText);case ToolCallRunEvent():
-return toolCall(_that.name,_that.summary,_that.status);case FileDiffRunEvent():
+return message(_that.role,_that.deltaText);case ThinkingRunEvent():
+return thinking(_that.deltaText,_that.completed,_that.durationMs);case ToolCallRunEvent():
+return toolCall(_that.name,_that.summary,_that.callId,_that.status);case FileDiffRunEvent():
 return fileDiff(_that.path,_that.patch);case PlanRunEvent():
 return plan(_that.markdown);case PullRequestRunEvent():
 return pullRequest(_that.number,_that.url,_that.branch);case UsageRunEvent():
@@ -239,12 +248,13 @@ return error(_that.code,_that.message,_that.retryable,_that.provider,_that.helpU
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String state,  String? mode)?  status,TResult? Function( String role,  String deltaText)?  message,TResult? Function( String name,  String summary,  String? status)?  toolCall,TResult? Function( String path,  String patch)?  fileDiff,TResult? Function( String markdown)?  plan,TResult? Function( int number,  String url,  String branch)?  pullRequest,TResult? Function( int? tokensIn,  int? tokensOut,  int? cacheReadTokens,  int? cacheWriteTokens)?  usage,TResult? Function( String code,  String message,  bool retryable,  String? provider,  String? helpUrl)?  error,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String state,  String? mode)?  status,TResult? Function( String role,  String deltaText)?  message,TResult? Function( String? deltaText,  bool? completed,  int? durationMs)?  thinking,TResult? Function( String name,  String summary,  String? callId,  String? status)?  toolCall,TResult? Function( String path,  String patch)?  fileDiff,TResult? Function( String markdown)?  plan,TResult? Function( int number,  String url,  String branch)?  pullRequest,TResult? Function( int? tokensIn,  int? tokensOut,  int? cacheReadTokens,  int? cacheWriteTokens)?  usage,TResult? Function( String code,  String message,  bool retryable,  String? provider,  String? helpUrl)?  error,}) {final _that = this;
 switch (_that) {
 case StatusRunEvent() when status != null:
 return status(_that.state,_that.mode);case MessageRunEvent() when message != null:
-return message(_that.role,_that.deltaText);case ToolCallRunEvent() when toolCall != null:
-return toolCall(_that.name,_that.summary,_that.status);case FileDiffRunEvent() when fileDiff != null:
+return message(_that.role,_that.deltaText);case ThinkingRunEvent() when thinking != null:
+return thinking(_that.deltaText,_that.completed,_that.durationMs);case ToolCallRunEvent() when toolCall != null:
+return toolCall(_that.name,_that.summary,_that.callId,_that.status);case FileDiffRunEvent() when fileDiff != null:
 return fileDiff(_that.path,_that.patch);case PlanRunEvent() when plan != null:
 return plan(_that.markdown);case PullRequestRunEvent() when pullRequest != null:
 return pullRequest(_that.number,_that.url,_that.branch);case UsageRunEvent() when usage != null:
@@ -410,12 +420,90 @@ as String,
 /// @nodoc
 @JsonSerializable()
 
+class ThinkingRunEvent implements RunEvent {
+  const ThinkingRunEvent({this.deltaText, this.completed, this.durationMs, final  String? $type}): $type = $type ?? 'thinking';
+  factory ThinkingRunEvent.fromJson(Map<String, dynamic> json) => _$ThinkingRunEventFromJson(json);
+
+ final  String? deltaText;
+ final  bool? completed;
+ final  int? durationMs;
+
+@JsonKey(name: 'type')
+final String $type;
+
+
+/// Create a copy of RunEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ThinkingRunEventCopyWith<ThinkingRunEvent> get copyWith => _$ThinkingRunEventCopyWithImpl<ThinkingRunEvent>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ThinkingRunEventToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ThinkingRunEvent&&(identical(other.deltaText, deltaText) || other.deltaText == deltaText)&&(identical(other.completed, completed) || other.completed == completed)&&(identical(other.durationMs, durationMs) || other.durationMs == durationMs));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => Object.hash(runtimeType,deltaText,completed,durationMs);
+
+@override
+String toString() {
+  return 'RunEvent.thinking(deltaText: $deltaText, completed: $completed, durationMs: $durationMs)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ThinkingRunEventCopyWith<$Res> implements $RunEventCopyWith<$Res> {
+  factory $ThinkingRunEventCopyWith(ThinkingRunEvent value, $Res Function(ThinkingRunEvent) _then) = _$ThinkingRunEventCopyWithImpl;
+@useResult
+$Res call({
+ String? deltaText, bool? completed, int? durationMs
+});
+
+
+
+
+}
+/// @nodoc
+class _$ThinkingRunEventCopyWithImpl<$Res>
+    implements $ThinkingRunEventCopyWith<$Res> {
+  _$ThinkingRunEventCopyWithImpl(this._self, this._then);
+
+  final ThinkingRunEvent _self;
+  final $Res Function(ThinkingRunEvent) _then;
+
+/// Create a copy of RunEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? deltaText = freezed,Object? completed = freezed,Object? durationMs = freezed,}) {
+  return _then(ThinkingRunEvent(
+deltaText: freezed == deltaText ? _self.deltaText : deltaText // ignore: cast_nullable_to_non_nullable
+as String?,completed: freezed == completed ? _self.completed : completed // ignore: cast_nullable_to_non_nullable
+as bool?,durationMs: freezed == durationMs ? _self.durationMs : durationMs // ignore: cast_nullable_to_non_nullable
+as int?,
+  ));
+}
+
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
 class ToolCallRunEvent implements RunEvent {
-  const ToolCallRunEvent({required this.name, required this.summary, this.status, final  String? $type}): $type = $type ?? 'tool_call';
+  const ToolCallRunEvent({required this.name, required this.summary, this.callId, this.status, final  String? $type}): $type = $type ?? 'tool_call';
   factory ToolCallRunEvent.fromJson(Map<String, dynamic> json) => _$ToolCallRunEventFromJson(json);
 
  final  String name;
  final  String summary;
+ final  String? callId;
  final  String? status;
 
 @JsonKey(name: 'type')
@@ -435,16 +523,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToolCallRunEvent&&(identical(other.name, name) || other.name == name)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.status, status) || other.status == status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToolCallRunEvent&&(identical(other.name, name) || other.name == name)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.callId, callId) || other.callId == callId)&&(identical(other.status, status) || other.status == status));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,name,summary,status);
+int get hashCode => Object.hash(runtimeType,name,summary,callId,status);
 
 @override
 String toString() {
-  return 'RunEvent.toolCall(name: $name, summary: $summary, status: $status)';
+  return 'RunEvent.toolCall(name: $name, summary: $summary, callId: $callId, status: $status)';
 }
 
 
@@ -455,7 +543,7 @@ abstract mixin class $ToolCallRunEventCopyWith<$Res> implements $RunEventCopyWit
   factory $ToolCallRunEventCopyWith(ToolCallRunEvent value, $Res Function(ToolCallRunEvent) _then) = _$ToolCallRunEventCopyWithImpl;
 @useResult
 $Res call({
- String name, String summary, String? status
+ String name, String summary, String? callId, String? status
 });
 
 
@@ -472,11 +560,12 @@ class _$ToolCallRunEventCopyWithImpl<$Res>
 
 /// Create a copy of RunEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? name = null,Object? summary = null,Object? status = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? name = null,Object? summary = null,Object? callId = freezed,Object? status = freezed,}) {
   return _then(ToolCallRunEvent(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
-as String,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,callId: freezed == callId ? _self.callId : callId // ignore: cast_nullable_to_non_nullable
+as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

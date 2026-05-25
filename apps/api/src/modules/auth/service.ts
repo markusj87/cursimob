@@ -164,4 +164,38 @@ export class AuthService {
         and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)),
       );
   }
+
+  async deleteAccount(input: {
+    userId: string;
+    password: string;
+    ip?: string;
+    userAgent?: string;
+  }): Promise<{ ok: true } | { ok: false; reason: "invalid" }> {
+    const user = await this.db.query.users.findFirst({
+      where: eq(users.id, input.userId),
+    });
+    if (!user) {
+      return { ok: false, reason: "invalid" };
+    }
+    const valid = await argon2.verify(user.passwordHash, input.password);
+    if (!valid) {
+      await writeAudit(this.db, {
+        userId: user.id,
+        action: "account_delete_failed",
+        ip: input.ip,
+        userAgent: input.userAgent,
+      });
+      return { ok: false, reason: "invalid" };
+    }
+    await writeAudit(this.db, {
+      userId: user.id,
+      action: "account_deleted",
+      ip: input.ip,
+      userAgent: input.userAgent,
+      payload: { email: user.email },
+    });
+    await this.revokeAll(user.id);
+    await this.db.delete(users).where(eq(users.id, user.id));
+    return { ok: true };
+  }
 }

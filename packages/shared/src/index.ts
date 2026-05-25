@@ -3,6 +3,7 @@ export type AppErrorCode =
   | "unauthorized"
   | "forbidden"
   | "not_found"
+  | "agent_not_found"
   | "validation_error"
   | "conflict"
   | "agent_busy"

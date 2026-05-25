@@ -1,10 +1,25 @@
 import { buildApp } from "./app.js";
-import { loadConfig } from "./config.js";
+import { listenWithRetry } from "./listen.js";
+
+function isRedisConnectionClosed(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message.includes("Connection is closed")
+  );
+}
 
 async function main(): Promise<void> {
-  const config = loadConfig();
+  process.on("uncaughtException", (error) => {
+    if (isRedisConnectionClosed(error)) {
+      console.warn("Ignored Redis cleanup error:", error.message);
+      return;
+    }
+    console.error(error);
+    process.exit(1);
+  });
+
   const app = await buildApp();
-  await app.listen({ port: config.PORT, host: config.HOST });
+  await listenWithRetry(app);
 
   const shutdown = async (signal: string) => {
     app.log.info(`Shutting down API (${signal})`);

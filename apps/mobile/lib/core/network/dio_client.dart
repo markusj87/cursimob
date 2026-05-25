@@ -113,6 +113,14 @@ class DioClient {
     }
   }
 
+  Future<void> deleteEmpty(String path, {Object? data}) async {
+    try {
+      await _dio.delete<void>(path, data: data);
+    } on DioException catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   AppError _mapError(DioException e) {
     if (e.type == DioExceptionType.connectionError ||
         e.type == DioExceptionType.connectionTimeout) {

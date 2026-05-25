@@ -1,3 +1,7 @@
+import 'package:cursimob/app/localization.dart';
+import 'package:cursimob/design/theme.dart';
+import 'package:cursimob/features/chat/domain/chat_run_content.dart';
+import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_message_list.dart';
 import 'package:cursimob/features/chat/presentation/chat_screen.dart';
@@ -43,24 +47,36 @@ void main() {
     expect(find.text('Hello world'), findsOneWidget);
   });
 
-  testWidgets('chat message list shows streamed content and tool calls', (
+  testWidgets('chat message list groups activity and response separately', (
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalization.localizationsDelegates,
+        supportedLocales: AppLocalization.supportedLocales,
+        home: const Scaffold(
           body: ChatMessageList(
-            turns: const [],
             userPrompt: 'Fix the bug',
             assistantText: 'Done.',
-            toolCalls: ['read_file: lib/main.dart'],
+            toolCalls: [
+              ChatToolCall(
+                id: '1',
+                name: 'read_file',
+                summary: 'lib/main.dart',
+                status: 'completed',
+              ),
+            ],
+            thinkingText: 'Checking the entrypoint',
+            thinkingCompleted: true,
           ),
         ),
       ),
     );
 
     expect(find.text('Done.'), findsOneWidget);
-    expect(find.text('read_file: lib/main.dart'), findsOneWidget);
+    expect(find.textContaining('lib/main.dart'), findsOneWidget);
+    expect(find.textContaining('Checking the entrypoint'), findsOneWidget);
   });
 }
 
@@ -71,20 +87,21 @@ class _TestChatController {
   ChatState state;
 
   void applyTestEvent(RunEvent event) {
+    final content = ChatRunContent(
+      assistantText: state.assistantText,
+      toolCalls: state.toolCalls,
+      thinkingText: state.thinkingText,
+      thinkingDurationMs: state.thinkingDurationMs,
+      thinkingCompleted: state.thinkingCompleted,
+    ).applyEvent(event);
+
     event.when(
       status: (state_, mode) {
         state = state.copyWith(status: state_, mode: mode);
       },
-      message: (_, deltaText) {
-        state = state.copyWith(
-          assistantText: state.assistantText + deltaText,
-        );
-      },
-      toolCall: (name, summary, status) {
-        state = state.copyWith(
-          toolCalls: [...state.toolCalls, '$name: $summary'],
-        );
-      },
+      message: (_, __) {},
+      thinking: (_, __, ___) {},
+      toolCall: (_, __, ___, ____) {},
       fileDiff: (path, patch) {
         state = state.copyWith(diffs: [...state.diffs, (path, patch)]);
       },
@@ -102,6 +119,14 @@ class _TestChatController {
       error: (code, message, _, __, ___) {
         state = state.copyWith(errorMessage: message, status: 'error');
       },
+    );
+
+    state = state.copyWith(
+      assistantText: content.assistantText,
+      toolCalls: content.toolCalls,
+      thinkingText: content.thinkingText,
+      thinkingDurationMs: content.thinkingDurationMs,
+      thinkingCompleted: content.thinkingCompleted,
     );
   }
 }

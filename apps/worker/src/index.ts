@@ -20,7 +20,10 @@ import {
 async function main(): Promise<void> {
   const config = loadWorkerConfig();
   const db = createDb(config.DATABASE_URL);
-  const redis = new Redis(config.REDIS_URL);
+  const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: null });
+  redis.on("error", (err: Error) => {
+    log("warn", "Redis connection error", { error: err.message });
+  });
   const crypto = CryptoService.fromEnv(config.KEY_ENCRYPTION_KEY);
   const cursor = new CursorService(crypto);
 
@@ -73,13 +76,30 @@ async function main(): Promise<void> {
       return reply.status(503).send({ status: "not_ready" });
     }
   });
-  await health.listen({ port: config.HEALTH_PORT, host: "0.0.0.0" });
+
+  const maxAttempts = 15;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await health.listen({ port: config.HEALTH_PORT, host: "0.0.0.0" });
+      break;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== "EADDRINUSE" || attempt === maxAttempts) {
+        throw err;
+      }
+      log("warn", "Worker health port busy after reload, retrying", {
+        port: config.HEALTH_PORT,
+        attempt,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+    }
+  }
 
   const shutdown = async (signal: string) => {
     log("info", "Shutting down worker", { signal });
     await worker.close();
     await health.close();
-    redis.disconnect();
+    await redis.quit();
     process.exit(0);
   };
   process.on("SIGTERM", () => void shutdown("SIGTERM"));

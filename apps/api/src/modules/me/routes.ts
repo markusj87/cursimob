@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError } from "../../lib/auth-middleware.js";
 import { users } from "../../db/schema.js";
-import { patchMeSchema } from "../auth/schema.js";
+import { AuthService } from "../auth/service.js";
+import { deleteAccountSchema, patchMeSchema } from "../auth/schema.js";
 
 const MODELS_CACHE_TTL = 300;
 
@@ -14,6 +15,7 @@ export async function registerMeRoutes(
   deps: AppDeps,
 ): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  const authService = new AuthService(deps.db, deps.config);
 
   r.get("/v1/me", { preHandler: requireAuth }, async (request, reply) => {
     if (!request.userId) {
@@ -64,6 +66,34 @@ export async function registerMeRoutes(
         theme: updated.theme,
         onboardingStep: updated.onboardingStep,
       };
+    },
+  );
+
+  r.delete(
+    "/v1/me",
+    {
+      preHandler: requireAuth,
+      schema: { body: deleteAccountSchema },
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const result = await authService.deleteAccount({
+        userId: request.userId,
+        password: request.body.password,
+        ip: request.ip,
+        userAgent: request.headers["user-agent"],
+      });
+      if (!result.ok) {
+        return sendError(reply, 401, {
+          code: "unauthorized",
+          message: "Invalid password",
+          retryable: false,
+        });
+      }
+      await deps.redis.del(`models:${request.userId}`);
+      return reply.status(204).send();
     },
   );
 

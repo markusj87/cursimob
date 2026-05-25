@@ -12,7 +12,7 @@ import {
 } from "@cursimob/shared";
 import type { Database } from "@cursimob/db";
 import { cursorKeys } from "@cursimob/db";
-import { mapCursorError } from "./errors.js";
+import { isAgentNotFoundError, mapCursorError } from "./errors.js";
 
 export interface ModelItem {
   id: string;
@@ -32,9 +32,34 @@ export interface CreateAgentInput {
   baseBranch: string;
   defaultModel?: string;
   defaultParams?: Array<{ id: string; value: string }>;
-  defaultMode?: "agent" | "plan";
+  defaultMode?: RunMode;
   multiRepo?: boolean;
   repos?: Array<{ url: string; startingRef: string }>;
+}
+
+export type RunMode = "agent" | "plan" | "ask" | "debug";
+
+export interface RunImageInput {
+  data: string;
+  mimeType: string;
+}
+
+export interface RunSkillDefinition {
+  description: string;
+  prompt: string;
+}
+
+type CloudAgent = Awaited<ReturnType<typeof Agent.create>>;
+
+export interface CreateAgentOutput {
+  cursorAgentId: string;
+  title: string;
+  agent: CloudAgent;
+}
+
+export interface OpenAgentOutput {
+  cursorAgentId: string;
+  agent: CloudAgent;
 }
 
 export interface StartRunInput {
@@ -43,10 +68,13 @@ export interface StartRunInput {
   prompt: string;
   model?: string;
   params?: Array<{ id: string; value: string }>;
-  mode: "agent" | "plan";
+  mode: RunMode;
+  images?: RunImageInput[];
+  skills?: Record<string, RunSkillDefinition>;
   onEvent: (event: RunEvent) => Promise<void>;
   onCursorRunId?: (cursorRunId: string) => Promise<void>;
   shouldCancel: () => Promise<boolean>;
+  recreateAgentIfMissing?: () => Promise<Result<OpenAgentOutput>>;
 }
 
 export interface StartRunOutput {
@@ -130,7 +158,7 @@ export class CursorService {
 
   async createAgent(
     input: CreateAgentInput,
-  ): Promise<Result<{ cursorAgentId: string; title: string }>> {
+  ): Promise<Result<CreateAgentOutput>> {
     try {
       const repos =
         input.multiRepo && input.repos?.length
@@ -148,6 +176,7 @@ export class CursorService {
       return ok({
         cursorAgentId: agent.agentId,
         title: input.title ?? "Agent",
+        agent,
       });
     } catch (e) {
       return err(mapCursorError(e));
@@ -203,6 +232,58 @@ export class CursorService {
 
   /** Runs a prompt on a cloud agent and streams normalized events. */
   async startRun(input: StartRunInput): Promise<Result<StartRunOutput>> {
+    const opened = await this.openAgentForRun(input);
+    if (!opened.ok) {
+      return opened;
+    }
+
+    let activeAgent = opened.value.agent;
+    try {
+      try {
+        return await this.executeRun(activeAgent, input);
+      } catch (e) {
+        const mapped = mapCursorError(e);
+        if (!isAgentNotFoundError(mapped) || !input.recreateAgentIfMissing) {
+          return err(mapped);
+        }
+        activeAgent.close();
+        const recreated = await input.recreateAgentIfMissing();
+        if (!recreated.ok) {
+          return err(recreated.error);
+        }
+        activeAgent = recreated.value.agent;
+        return await this.executeRun(activeAgent, {
+          ...input,
+          cursorAgentId: recreated.value.cursorAgentId,
+          recreateAgentIfMissing: undefined,
+        });
+      }
+    } finally {
+      activeAgent.close();
+    }
+  }
+
+  private async openAgentForRun(
+    input: StartRunInput,
+  ): Promise<Result<OpenAgentOutput>> {
+    try {
+      const agent = await Agent.resume(input.cursorAgentId, {
+        apiKey: input.apiKey,
+      });
+      return ok({ cursorAgentId: input.cursorAgentId, agent });
+    } catch (e) {
+      const mapped = mapCursorError(e);
+      if (isAgentNotFoundError(mapped) && input.recreateAgentIfMissing) {
+        return input.recreateAgentIfMissing();
+      }
+      return err(mapped);
+    }
+  }
+
+  private async executeRun(
+    agent: CloudAgent,
+    input: StartRunInput,
+  ): Promise<Result<StartRunOutput>> {
     const ctx: PersistContext = {
       mode: input.mode,
       planBuffer: "",
@@ -210,84 +291,89 @@ export class CursorService {
     };
     let capturedUsage: Record<string, number> | undefined;
 
-    try {
-      const agent = await Agent.resume(input.cursorAgentId, {
-        apiKey: input.apiKey,
-      });
-
-      const sendOptions: Record<string, unknown> = {
-        onDelta: async ({ update }: { update: unknown }) => {
-          for (const event of mapInteractionUpdate(
-            update as Record<string, unknown>,
-            ctx,
-          )) {
-            if (event.type === "usage") {
-              capturedUsage = {
-                inputTokens: event.tokensIn ?? 0,
-                outputTokens: event.tokensOut ?? 0,
-                cacheReadTokens: event.cacheReadTokens ?? 0,
-                cacheWriteTokens: event.cacheWriteTokens ?? 0,
-              };
-            }
-            await input.onEvent(event);
+    const sendOptions: Record<string, unknown> = {
+      onDelta: async ({ update }: { update: unknown }) => {
+        for (const event of mapInteractionUpdate(
+          update as Record<string, unknown>,
+          ctx,
+        )) {
+          if (event.type === "usage") {
+            capturedUsage = {
+              inputTokens: event.tokensIn ?? 0,
+              outputTokens: event.tokensOut ?? 0,
+              cacheReadTokens: event.cacheReadTokens ?? 0,
+              cacheWriteTokens: event.cacheWriteTokens ?? 0,
+            };
           }
-        },
-      };
-      if (input.model) {
-        sendOptions["model"] = { id: input.model, params: input.params };
-      }
-
-      const run = await agent.send(input.prompt, sendOptions as never);
-      if (input.onCursorRunId) {
-        await input.onCursorRunId(run.id);
-      }
-
-      const streamTask = (async () => {
-        for await (const event of run.stream()) {
-          for (const mapped of mapSdkMessage(
-            event as unknown as Record<string, unknown>,
-            ctx,
-          )) {
-            await input.onEvent(mapped);
-          }
+          await input.onEvent(event);
         }
-      })();
-
-      const cancelTask = (async () => {
-        while (!(await input.shouldCancel())) {
-          await sleep(500);
-        }
-        await run.cancel();
-      })();
-
-      await Promise.race([streamTask, cancelTask]);
-      const result = await run.wait();
-
-      for (const event of buildTerminalEvents({
-        mode: input.mode,
-        planBuffer: ctx.planBuffer,
-        git: result.git as StartRunOutput["git"],
-        usage: capturedUsage,
-      })) {
-        await input.onEvent(event);
-      }
-
-      await input.onEvent({
-        type: "status",
-        state: result.status === "error" ? "error" : "done",
-      });
-
-      return ok({
-        status: result.status,
-        durationMs: result.durationMs,
-        git: result.git as StartRunOutput["git"],
-        assistantText: ctx.assistantBuffer,
-        planBuffer: ctx.planBuffer,
-        usage: capturedUsage,
-      });
-    } catch (e) {
-      return err(mapCursorError(e));
+      },
+    };
+    if (input.model) {
+      sendOptions["model"] = { id: input.model, params: input.params };
     }
+    sendOptions["mode"] = input.mode;
+    if (input.skills && Object.keys(input.skills).length > 0) {
+      sendOptions["agents"] = input.skills;
+    }
+
+    const message =
+      input.images && input.images.length > 0
+        ? {
+            text: input.prompt,
+            images: input.images.map((image) => ({
+              data: image.data,
+              mimeType: image.mimeType,
+            })),
+          }
+        : input.prompt;
+
+    const run = await agent.send(message, sendOptions as never);
+    if (input.onCursorRunId) {
+      await input.onCursorRunId(run.id);
+    }
+
+    const streamTask = (async () => {
+      for await (const event of run.stream()) {
+        const record = event as unknown as Record<string, unknown>;
+        for (const mapped of mapSdkMessage(record, ctx)) {
+          await input.onEvent(mapped);
+        }
+      }
+    })();
+
+    const cancelTask = (async () => {
+      while (!(await input.shouldCancel())) {
+        await sleep(500);
+      }
+      await run.cancel();
+    })();
+
+    await Promise.race([streamTask, cancelTask]);
+    const result = await run.wait();
+
+    for (const event of buildTerminalEvents({
+      mode: input.mode,
+      planBuffer: ctx.planBuffer,
+      git: result.git as StartRunOutput["git"],
+      usage: capturedUsage,
+    })) {
+      await input.onEvent(event);
+    }
+
+    await input.onEvent({
+      type: "status",
+      state: result.status === "error" ? "error" : "done",
+    });
+
+    return ok({
+      status: result.status,
+      durationMs: result.durationMs,
+      git: result.git as StartRunOutput["git"],
+      assistantText: ctx.assistantBuffer,
+      planBuffer: ctx.planBuffer,
+      usage: capturedUsage,
+    });
   }
 }
 

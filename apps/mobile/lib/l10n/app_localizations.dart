@@ -452,6 +452,12 @@ abstract class AppLocalizations {
   /// **'Network error. Check your connection.'**
   String get errorNetwork;
 
+  /// No description provided for @connectionErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the cursimob server. Make sure the API is running and try again.'**
+  String get connectionErrorBody;
+
   /// No description provided for @errorUnauthorized.
   ///
   /// In en, this message translates to:
@@ -463,6 +469,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please check your input'**
   String get errorValidation;
+
+  /// No description provided for @errorAgentNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This Cursor cloud agent is missing. Try sending your message again.'**
+  String get errorAgentNotFound;
 
   /// No description provided for @retry.
   ///
@@ -583,6 +595,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message your agent…'**
   String get composerHint;
+
+  /// No description provided for @composerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add context'**
+  String get composerAdd;
+
+  /// No description provided for @composerModeAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get composerModeAgent;
+
+  /// No description provided for @composerModePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get composerModePlan;
+
+  /// No description provided for @composerModeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get composerModeAsk;
+
+  /// No description provided for @composerModeDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug'**
+  String get composerModeDebug;
+
+  /// No description provided for @composerAttachImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get composerAttachImage;
+
+  /// No description provided for @composerSkillsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get composerSkillsTitle;
+
+  /// No description provided for @chatThinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get chatThinking;
+
+  /// No description provided for @chatWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get chatWorking;
+
+  /// No description provided for @chatThoughtComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished thinking'**
+  String get chatThoughtComplete;
+
+  /// No description provided for @chatThoughtForSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought for {seconds}s'**
+  String chatThoughtForSeconds(int seconds);
+
+  /// No description provided for @chatActivitySteps.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} of {total} steps'**
+  String chatActivitySteps(int completed, int total);
 
   /// No description provided for @chatEmptyTitle.
   ///
@@ -799,6 +883,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Terms of service'**
   String get settingsTerms;
+
+  /// No description provided for @settingsThirdParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party services'**
+  String get settingsThirdParty;
+
+  /// No description provided for @settingsThirdPartySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor runs agents under its own terms and privacy policy'**
+  String get settingsThirdPartySubtitle;
+
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsDeleteAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove your account and stored data'**
+  String get settingsDeleteAccountSubtitle;
+
+  /// No description provided for @settingsDeleteAccountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get settingsDeleteAccountConfirmTitle;
+
+  /// No description provided for @settingsDeleteAccountConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your account, encrypted Cursor key, sessions, and chat history. This cannot be undone.'**
+  String get settingsDeleteAccountConfirmBody;
+
+  /// No description provided for @settingsDeleteAccountConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccountConfirmAction;
+
+  /// No description provided for @settingsDeleteAccountPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm'**
+  String get settingsDeleteAccountPasswordHint;
+
+  /// No description provided for @settingsDeleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete account. Check your password and try again.'**
+  String get settingsDeleteAccountFailed;
+
+  /// No description provided for @registerLegalConsentLead.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the'**
+  String get registerLegalConsentLead;
+
+  /// No description provided for @registerLegalConsentAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get registerLegalConsentAnd;
+
+  /// No description provided for @registerAcceptRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the terms to continue'**
+  String get registerAcceptRequired;
+
+  /// No description provided for @legalLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this document'**
+  String get legalLoadFailed;
 
   /// No description provided for @viewAll.
   ///

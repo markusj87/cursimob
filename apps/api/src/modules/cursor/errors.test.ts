@@ -29,4 +29,15 @@ describe("mapCursorError", () => {
     const out = mapCursorError({ name: "AuthenticationError" });
     expect(out.code).toBe("unauthorized");
   });
+
+  it("maps agent_not_found from SDK codes", () => {
+    const out = mapCursorError({
+      name: "ConfigurationError",
+      code: "agent_not_found",
+      message: "[agent_not_found] Agent not found",
+    });
+    expect(out.code).toBe("agent_not_found");
+    expect(out.message).toBe("Agent not found");
+    expect(out.retryable).toBe(true);
+  });
 });

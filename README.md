@@ -73,6 +73,29 @@ See plan section 1 in the project docs. Notable points:
 
 See [SECURITY.md](SECURITY.md). Cursor keys are encrypted at rest (AES-256-GCM envelope encryption) and never returned to clients after save.
 
+## Legal
+
+Terms and privacy policies for the hosted Service:
+
+- [Terms of Service (EN)](docs/legal/TERMS.en.md) · [SV](docs/legal/TERMS.sv.md)
+- [Privacy Policy (EN)](docs/legal/PRIVACY.en.md) · [SV](docs/legal/PRIVACY.sv.md)
+
+Self-hosters are their own data controller — see [docs/legal/SELF_HOSTING.md](docs/legal/SELF_HOSTING.md).
+
+## What we store (hosted Service)
+
+| Data | Purpose | Retention |
+|------|---------|-----------|
+| Email, password hash, locale, theme | Account & preferences | Until account deletion |
+| Encrypted Cursor API key | Run agents on your behalf | Until deletion or key removal |
+| Agents, runs, messages, stream events | Chat replay, diffs, usage UI | Run events default **90 days** (see SECURITY.md) |
+| Hashed refresh tokens | Session management | Until logout or account deletion |
+| Audit log (login, key actions, deletion) | Security | Typically up to **12 months** |
+
+We do **not** sell personal data. Cursor processes prompts and agent output under [Cursor's privacy policy](https://cursor.com/privacy) when you run agents.
+
+Account deletion is available in the mobile app under **Settings → Delete account**.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

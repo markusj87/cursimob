@@ -113,6 +113,16 @@ class AuthRepository {
     }
   }
 
+  Future<Result<void>> deleteAccount({required String password}) async {
+    try {
+      await _client.deleteEmpty('/me', data: {'password': password});
+      await _tokenStorage.clear();
+      return ok(null);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+
   Future<void> _persist(AuthTokens tokens) {
     return _tokenStorage.saveTokens(
       accessToken: tokens.accessToken,

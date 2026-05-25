@@ -7,6 +7,7 @@ export function mapCursorError(error: unknown): AppError {
     message?: string;
     isRetryable?: boolean;
     code?: string;
+    protoErrorCode?: string;
     provider?: string;
     helpUrl?: string;
   };
@@ -48,16 +49,67 @@ export function mapCursorError(error: unknown): AppError {
     };
   }
   if (err.name === "ConfigurationError") {
+    if (isAgentMissingError(err)) {
+      return {
+        code: "agent_not_found",
+        message:
+          err.message?.replace(/^\[[^\]]+\]\s*/, "") ??
+          "Cursor cloud agent not found",
+        retryable: true,
+      };
+    }
     return {
       code: "validation_error",
       message: err.message ?? "Invalid configuration",
       retryable: false,
     };
   }
+  if (err.name === "UnknownAgentError" && isAgentMissingError(err)) {
+    return {
+      code: "agent_not_found",
+      message:
+        err.message?.replace(/^\[[^\]]+\]\s*/, "") ??
+        "Cursor cloud agent not found",
+      retryable: true,
+    };
+  }
+
+  if (isAgentMissingError(err)) {
+    return {
+      code: "agent_not_found",
+      message:
+        err.message?.replace(/^\[[^\]]+\]\s*/, "") ??
+        "Cursor cloud agent not found",
+      retryable: true,
+    };
+  }
 
   return {
     code: "internal_error",
-    message: "Unexpected Cursor SDK error",
+    message: err.message ?? "Unexpected Cursor SDK error",
     retryable: Boolean(err.isRetryable),
   };
+}
+
+function isAgentMissingError(err: {
+  code?: string;
+  protoErrorCode?: string;
+  message?: string;
+}): boolean {
+  const code = err.code ?? err.protoErrorCode;
+  if (code === "agent_not_found" || code === "agent_archived") {
+    return true;
+  }
+  const message = err.message?.toLowerCase() ?? "";
+  return (
+    message.includes("agent_not_found") || message.includes("agent not found")
+  );
+}
+
+/** Whether a mapped API error indicates the Cursor cloud agent must be recreated. */
+export function isAgentNotFoundError(error: AppError): boolean {
+  return (
+    error.code === "agent_not_found" ||
+    error.message.toLowerCase().includes("agent not found")
+  );
 }

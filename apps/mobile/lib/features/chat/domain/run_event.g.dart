@@ -34,10 +34,27 @@ Map<String, dynamic> _$MessageRunEventToJson(MessageRunEvent instance) =>
       'type': instance.$type,
     };
 
+ThinkingRunEvent _$ThinkingRunEventFromJson(Map<String, dynamic> json) =>
+    ThinkingRunEvent(
+      deltaText: json['deltaText'] as String?,
+      completed: json['completed'] as bool?,
+      durationMs: (json['durationMs'] as num?)?.toInt(),
+      $type: json['type'] as String?,
+    );
+
+Map<String, dynamic> _$ThinkingRunEventToJson(ThinkingRunEvent instance) =>
+    <String, dynamic>{
+      'deltaText': instance.deltaText,
+      'completed': instance.completed,
+      'durationMs': instance.durationMs,
+      'type': instance.$type,
+    };
+
 ToolCallRunEvent _$ToolCallRunEventFromJson(Map<String, dynamic> json) =>
     ToolCallRunEvent(
       name: json['name'] as String,
       summary: json['summary'] as String,
+      callId: json['callId'] as String?,
       status: json['status'] as String?,
       $type: json['type'] as String?,
     );
@@ -46,6 +63,7 @@ Map<String, dynamic> _$ToolCallRunEventToJson(ToolCallRunEvent instance) =>
     <String, dynamic>{
       'name': instance.name,
       'summary': instance.summary,
+      'callId': instance.callId,
       'status': instance.status,
       'type': instance.$type,
     };

@@ -1,3 +1,4 @@
+import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/pill.dart';
@@ -31,7 +32,11 @@ class ChatStatusBadges extends StatelessWidget {
           tone: _toneForStatus(status),
         ),
         if (mode != null)
-          Pill(label: mode!.toUpperCase(), icon: Icons.layers_rounded),
+          Pill(
+            label: _modeLabel(l10n, mode!),
+            icon: _modeIcon(mode!),
+            tone: PillTone.info,
+          ),
         if (tokensIn != null)
           Pill(label: '↓ $tokensIn', tone: PillTone.neutral),
         if (tokensOut != null)
@@ -68,6 +73,24 @@ class ChatStatusBadges extends StatelessWidget {
       'done' => PillTone.success,
       'error' || 'busy' => PillTone.error,
       _ => PillTone.neutral,
+    };
+  }
+
+  String _modeLabel(AppLocalizations l10n, String mode) {
+    return switch (ComposerInteractionMode.fromApi(mode)) {
+      ComposerInteractionMode.agent => l10n.composerModeAgent,
+      ComposerInteractionMode.plan => l10n.composerModePlan,
+      ComposerInteractionMode.ask => l10n.composerModeAsk,
+      ComposerInteractionMode.debug => l10n.composerModeDebug,
+    };
+  }
+
+  IconData _modeIcon(String mode) {
+    return switch (ComposerInteractionMode.fromApi(mode)) {
+      ComposerInteractionMode.agent => Icons.smart_toy_outlined,
+      ComposerInteractionMode.plan => Icons.format_list_bulleted_rounded,
+      ComposerInteractionMode.ask => Icons.help_outline_rounded,
+      ComposerInteractionMode.debug => Icons.bug_report_outlined,
     };
   }
 }

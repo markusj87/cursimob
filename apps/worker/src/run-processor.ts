@@ -6,6 +6,7 @@ import { CursorService } from "@cursimob/cursor";
 import type { Database } from "@cursimob/db";
 import { agents, messages, runEvents, runs } from "@cursimob/db";
 import type { CryptoService, StartRunJob } from "@cursimob/shared";
+import { ok } from "@cursimob/shared";
 import { uuidv7 } from "uuidv7";
 import { mapSdkTerminalStatus } from "./status-utils.js";
 
@@ -90,6 +91,9 @@ export async function processRunJob(
   let seq = await nextSeq(db, job.runId);
   let cancelRequested = false;
   const cancelSub = redis.duplicate();
+  cancelSub.on("error", () => {
+    // Non-fatal during shutdown or reconnect races.
+  });
 
   try {
     await cancelSub.subscribe(`run:${job.runId}:cancel`);
@@ -159,7 +163,9 @@ export async function processRunJob(
         prompt: run.prompt,
         model: run.model ?? undefined,
         params: run.params ?? undefined,
-        mode: run.mode as "agent" | "plan",
+        mode: run.mode as "agent" | "plan" | "ask" | "debug",
+        images: run.runInput?.images,
+        skills: run.runInput?.skills,
         onEvent: persist,
         onCursorRunId: async (cursorRunId) => {
           await db
@@ -168,6 +174,28 @@ export async function processRunJob(
             .where(eq(runs.id, job.runId));
         },
         shouldCancel,
+        recreateAgentIfMissing: async () => {
+          const recreated = await cursor.createAgent({
+            apiKey,
+            title: agent.title,
+            repoUrl: agent.repoUrl,
+            baseBranch: agent.baseBranch,
+            defaultModel: agent.defaultModel,
+            defaultParams: agent.defaultParams ?? undefined,
+            defaultMode: agent.defaultMode as "agent" | "plan",
+          });
+          if (!recreated.ok) {
+            return recreated;
+          }
+          await db
+            .update(agents)
+            .set({ cursorAgentId: recreated.value.cursorAgentId })
+            .where(eq(agents.id, agent.id));
+          return ok({
+            cursorAgentId: recreated.value.cursorAgentId,
+            agent: recreated.value.agent,
+          });
+        },
       });
       if (!result.ok) {
         throw result.error;
@@ -231,7 +259,22 @@ export async function processRunJob(
       appError.details,
     );
   } finally {
-    cancelSub.disconnect();
+    try {
+      await cancelSub.unsubscribe(`run:${job.runId}:cancel`);
+    } catch {
+      // Ignore cleanup races.
+    }
+    try {
+      if (cancelSub.status !== "end") {
+        await cancelSub.quit();
+      }
+    } catch {
+      try {
+        cancelSub.disconnect();
+      } catch {
+        // Ignore secondary cleanup failures.
+      }
+    }
   }
 }
 
@@ -372,7 +415,10 @@ async function markError(
     type: "error",
     code,
     message,
-    retryable: false,
+    retryable:
+      code === "agent_not_found" ||
+      code === "rate_limited" ||
+      code === "internal_error",
     provider: details?.["provider"] as string | undefined,
     helpUrl: details?.["helpUrl"] as string | undefined,
   };

@@ -20,6 +20,10 @@ export class ChatService {
     model?: string;
     params?: Array<{ id: string; value: string }>;
     mode?: string;
+    runInput?: {
+      images?: Array<{ data: string; mimeType: string }>;
+      skills?: Record<string, { description: string; prompt: string }>;
+    };
   }): Promise<
     | { ok: true; runId: string }
     | { ok: false; code: string; message: string; details?: Record<string, unknown> }
@@ -82,6 +86,7 @@ export class ChatService {
           model: input.model ?? agent.defaultModel,
           params: input.params ?? agent.defaultParams ?? undefined,
           mode: input.mode ?? agent.defaultMode,
+          runInput: input.runInput,
         });
         await tx.insert(messages).values({
           id: newId(),

@@ -1,5 +1,6 @@
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/core/result/error_display.dart';
 import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/auth_shell.dart';
@@ -42,8 +43,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ref.invalidate(authSessionProvider);
       ref.invalidate(userProfileProvider);
       final profile = await ref.read(authRepositoryProvider).me();
-      final step = profile.valueOrNull?.onboardingStep ?? 0;
       if (!mounted) return;
+      if (profile.isErr) {
+        setState(
+          () => _error = localizedErrorMessage(
+            context,
+            profile.errorOrNull!,
+          ),
+        );
+        return;
+      }
+      final step = profile.valueOrNull?.onboardingStep ?? 0;
       context.go(step < 4 ? '/onboarding' : '/sessions');
       return;
     }

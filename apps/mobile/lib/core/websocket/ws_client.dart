@@ -49,6 +49,10 @@ class WsClient {
     }
   }
 
+  void updateAccessToken(String accessToken) {
+    _accessToken = accessToken;
+  }
+
   static WebSocketChannel _defaultChannelFactory(Uri uri, String token) {
     if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS || Platform.isLinux || Platform.isWindows) {
       return IOWebSocketChannel.connect(
@@ -86,6 +90,7 @@ class WsClient {
         }
       },
       onError: (Object error, StackTrace stackTrace) {
+        if (_disposed) return;
         _controller.addError(error, stackTrace);
         _scheduleReconnect();
       },
@@ -98,7 +103,10 @@ class WsClient {
   }
 
   void _scheduleReconnect() {
-    if (_disposed || _attempt >= _maxAttempts) {
+    if (_disposed) {
+      return;
+    }
+    if (_attempt >= _maxAttempts) {
       _controller.add({'type': '_closed'});
       return;
     }

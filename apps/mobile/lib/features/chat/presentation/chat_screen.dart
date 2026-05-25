@@ -6,15 +6,21 @@ import 'package:cursimob/core/websocket/ws_client.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
+import 'package:cursimob/features/chat/domain/chat_run_content.dart';
+import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
+import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
 import 'package:cursimob/features/chat/presentation/chat_message_list.dart';
+import 'package:cursimob/features/chat/presentation/model_param_display.dart';
 import 'package:cursimob/features/chat/presentation/model_picker_sheet.dart';
 import 'package:cursimob/features/chat/presentation/status_badges.dart';
 import 'package:cursimob/features/plan_diff/presentation/plan_diff_sheet.dart';
+import 'package:cursimob/features/repo_picker/data/repos_repository.dart';
 import 'package:cursimob/features/sessions/data/agents_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ChatTurn {
@@ -22,11 +28,17 @@ class ChatTurn {
     required this.userPrompt,
     this.assistantText = '',
     this.toolCalls = const [],
+    this.thinkingText = '',
+    this.thinkingDurationMs,
   });
 
   final String userPrompt;
   final String assistantText;
-  final List<String> toolCalls;
+  final List<ChatToolCall> toolCalls;
+  final String thinkingText;
+  final int? thinkingDurationMs;
+
+  bool get hasActivity => thinkingText.isNotEmpty || toolCalls.isNotEmpty;
 }
 
 class ChatController extends StateNotifier<ChatState> {
@@ -52,6 +64,7 @@ class ChatController extends StateNotifier<ChatState> {
   final AuthRepository _authRepo;
   final TokenStorage _tokenStorage;
   final WsClient _wsClient;
+  int _streamGeneration = 0;
 
   Future<void> _init() async {
     await Future.wait([
@@ -83,8 +96,136 @@ class ChatController extends StateNotifier<ChatState> {
     state = state.copyWith(
       selectedModelId: defaultModel,
       selectedParams: agent.defaultParams,
-      mode: agent.defaultMode,
+      mode: ComposerInteractionMode.fromApi(agent.defaultMode).apiValue,
+      repoUrl: agent.repoUrl,
+      baseBranch: agent.baseBranch,
     );
+  }
+
+  void setInteractionMode(ComposerInteractionMode mode) {
+    state = state.copyWith(mode: mode.apiValue);
+  }
+
+  void setSelectedSkills(List<ComposerSkill> skills) {
+    state = state.copyWith(selectedSkills: skills);
+  }
+
+  void removePendingImage(int index) {
+    final images = [...state.pendingImages]..removeAt(index);
+    state = state.copyWith(pendingImages: images);
+  }
+
+  Future<void> pickImages() async {
+    if (state.isBusy) return;
+    final picker = ImagePicker();
+    final files = await picker.pickMultiImage(imageQuality: 85);
+    if (files.isEmpty) return;
+    final next = [...state.pendingImages];
+    for (final file in files) {
+      if (next.length >= 4) break;
+      final bytes = await file.readAsBytes();
+      next.add(
+        ComposerImageAttachment(
+          bytes: bytes,
+          mimeType: _mimeTypeForPath(file.path),
+          fileName: file.name,
+        ),
+      );
+    }
+    state = state.copyWith(pendingImages: next);
+  }
+
+  String _mimeTypeForPath(String path) {
+    final lower = path.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    return 'image/jpeg';
+  }
+
+  Future<void> sendPayload(
+    ChatSendPayload payload, {
+    bool repairIfMissing = false,
+  }) async {
+    await send(
+      payload.prompt,
+      mode: payload.mode,
+      images: payload.images,
+      skills: payload.skills,
+      repairIfMissing: repairIfMissing,
+    );
+  }
+
+  Future<void> send(
+    String prompt, {
+    ComposerInteractionMode? mode,
+    List<ComposerImageAttachment> images = const [],
+    List<ComposerSkill> skills = const [],
+    bool repairIfMissing = false,
+  }) async {
+    if (state.isBusy) return;
+    _commitCurrentTurnIfNeeded();
+
+    final needsRepair = repairIfMissing || state.errorCode == 'agent_not_found';
+
+    final interactionMode =
+        mode ?? ComposerInteractionMode.fromApi(state.mode);
+    final runInput = ChatSendPayload(
+      prompt: prompt,
+      mode: interactionMode,
+      images: images,
+      skills: skills,
+    ).runInputJson();
+
+    state = state.copyWith(
+      isBusy: true,
+      status: 'queued',
+      userPrompt: prompt,
+      assistantText: '',
+      toolCalls: const [],
+      thinkingText: '',
+      thinkingDurationMs: null,
+      thinkingCompleted: false,
+      diffs: const [],
+      planMarkdown: null,
+      prNumber: null,
+      prUrl: null,
+      prBranch: null,
+      errorMessage: null,
+      errorCode: null,
+      errorRetryable: false,
+      errorHelpUrl: null,
+      streamDisconnected: false,
+      mode: interactionMode.apiValue,
+      pendingImages: const [],
+      selectedSkills: const [],
+    );
+
+    if (needsRepair && !await _repairCloudAgent()) {
+      return;
+    }
+
+    final idempotencyKey = DateTime.now().millisecondsSinceEpoch.toString();
+    final result = await _chatRepo.startRun(
+      agentId: agentId,
+      prompt: prompt,
+      model: state.selectedModelId,
+      params: state.selectedParams,
+      mode: interactionMode.apiValue,
+      runInput: runInput,
+      idempotencyKey: idempotencyKey,
+    );
+    if (result.isErr) {
+      state = state.copyWith(
+        isBusy: false,
+        errorMessage: result.errorOrNull?.message,
+        status: result.errorOrNull?.code == 'agent_busy' ? 'busy' : 'error',
+      );
+      return;
+    }
+    final runId = result.valueOrNull!;
+    state = state.copyWith(runId: runId, status: 'running', lastSeq: 0);
+    await _connectStream(runId);
   }
 
   Future<void> _hydrateHistory() async {
@@ -106,19 +247,9 @@ class ChatController extends StateNotifier<ChatState> {
       final events = await _chatRepo.fetchEvents(runId: run.id);
       if (detail.isErr || events.isErr) continue;
 
-      var assistant = '';
-      final tools = <String>[];
-      for (final envelope in events.valueOrNull ?? []) {
-        envelope.event.when(
-          status: (_, __) {},
-          message: (_, deltaText) => assistant += deltaText as String,
-          toolCall: (name, summary, __) => tools.add('$name: $summary'),
-          fileDiff: (_, __) {},
-          plan: (_) {},
-          pullRequest: (_, __, ___) {},
-          usage: (_, __, ___, ____) {},
-          error: (_, __, ___, ____, _____) {},
-        );
+      var content = ChatRunContent.empty;
+      for (final envelope in events.valueOrNull ?? const <RunEventEnvelope>[]) {
+        content = content.applyEvent(envelope.event);
       }
 
       final prompt = detail.valueOrNull?.prompt ?? '';
@@ -126,8 +257,10 @@ class ChatController extends StateNotifier<ChatState> {
         turns.add(
           ChatTurn(
             userPrompt: prompt,
-            assistantText: assistant,
-            toolCalls: List.unmodifiable(tools),
+            assistantText: content.assistantText,
+            toolCalls: List.unmodifiable(content.toolCalls),
+            thinkingText: content.thinkingText,
+            thinkingDurationMs: content.thinkingDurationMs,
           ),
         );
       }
@@ -138,46 +271,26 @@ class ChatController extends StateNotifier<ChatState> {
     }
   }
 
-  Future<void> send(String prompt) async {
-    if (state.isBusy) return;
-    _commitCurrentTurnIfNeeded();
+  Future<void> retryPrompt() async {
+    final prompt = state.userPrompt;
+    if (prompt == null || prompt.isEmpty || state.isBusy) return;
+    await send(prompt, repairIfMissing: true);
+  }
 
-    state = state.copyWith(
-      isBusy: true,
-      status: 'queued',
-      userPrompt: prompt,
-      assistantText: '',
-      toolCalls: const [],
-      diffs: const [],
-      planMarkdown: null,
-      prNumber: null,
-      prUrl: null,
-      prBranch: null,
-      errorMessage: null,
-      errorRetryable: false,
-      errorHelpUrl: null,
-      streamDisconnected: false,
-    );
-    final idempotencyKey = DateTime.now().millisecondsSinceEpoch.toString();
-    final result = await _chatRepo.startRun(
-      agentId: agentId,
-      prompt: prompt,
-      model: state.selectedModelId,
-      params: state.selectedParams,
-      mode: state.mode,
-      idempotencyKey: idempotencyKey,
-    );
-    if (result.isErr) {
-      state = state.copyWith(
-        isBusy: false,
-        errorMessage: result.errorOrNull?.message,
-        status: result.errorOrNull?.code == 'agent_busy' ? 'busy' : 'error',
-      );
-      return;
+  Future<bool> _repairCloudAgent() async {
+    final repaired = await _agentsRepo.repairAgent(agentId);
+    if (repaired.isOk) {
+      return true;
     }
-    final runId = result.valueOrNull!;
-    state = state.copyWith(runId: runId, status: 'running', lastSeq: 0);
-    await _connectStream(runId);
+    final error = repaired.errorOrNull;
+    state = state.copyWith(
+      isBusy: false,
+      status: 'error',
+      errorCode: error?.code,
+      errorMessage: error?.message,
+      errorRetryable: error?.code == 'agent_not_found',
+    );
+    return false;
   }
 
   void _commitCurrentTurnIfNeeded() {
@@ -185,6 +298,7 @@ class ChatController extends StateNotifier<ChatState> {
     if (prompt == null || prompt.isEmpty) return;
     if (state.assistantText.isEmpty &&
         state.toolCalls.isEmpty &&
+        state.thinkingText.isEmpty &&
         state.status != 'done' &&
         state.status != 'error') {
       return;
@@ -196,8 +310,28 @@ class ChatController extends StateNotifier<ChatState> {
           userPrompt: prompt,
           assistantText: state.assistantText,
           toolCalls: state.toolCalls,
+          thinkingText: state.thinkingText,
+          thinkingDurationMs: state.thinkingDurationMs,
         ),
       ],
+    );
+  }
+
+  ChatRunContent get _runContent => ChatRunContent(
+        assistantText: state.assistantText,
+        toolCalls: state.toolCalls,
+        thinkingText: state.thinkingText,
+        thinkingDurationMs: state.thinkingDurationMs,
+        thinkingCompleted: state.thinkingCompleted,
+      );
+
+  void _applyRunContent(ChatRunContent content) {
+    state = state.copyWith(
+      assistantText: content.assistantText,
+      toolCalls: content.toolCalls,
+      thinkingText: content.thinkingText,
+      thinkingDurationMs: content.thinkingDurationMs,
+      thinkingCompleted: content.thinkingCompleted,
     );
   }
 
@@ -215,10 +349,14 @@ class ChatController extends StateNotifier<ChatState> {
   }
 
   Future<void> _connectStream(String runId) async {
+    final generation = ++_streamGeneration;
+    _wsClient.disconnect();
+
     final replay = await _chatRepo.fetchEvents(
       runId: runId,
       afterSeq: state.lastSeq,
     );
+    if (generation != _streamGeneration) return;
     if (replay.isErr) {
       state = state.copyWith(
         isBusy: false,
@@ -232,7 +370,15 @@ class ChatController extends StateNotifier<ChatState> {
       _applyEvent(envelope.event);
     }
 
+    if (generation != _streamGeneration) return;
+
+    if (state.status == 'done' || state.status == 'error') {
+      state = state.copyWith(isBusy: false, streamDisconnected: false);
+      return;
+    }
+
     final token = await _ensureAccessToken();
+    if (generation != _streamGeneration) return;
     if (token == null) {
       state = state.copyWith(
         isBusy: false,
@@ -251,9 +397,18 @@ class ChatController extends StateNotifier<ChatState> {
 
     try {
       await for (final frame in _wsClient.messages) {
+        if (generation != _streamGeneration) break;
         if (frame['type'] == '_reconnecting') {
-          await _ensureAccessToken();
-          state = state.copyWith(streamReconnecting: true);
+          final freshToken = await _ensureAccessToken();
+          if (freshToken != null) {
+            _wsClient.updateAccessToken(freshToken);
+          }
+          state = state.copyWith(
+            streamReconnecting: true,
+            streamDisconnected: false,
+            errorMessage: null,
+            errorCode: null,
+          );
           continue;
         }
         if (frame['type'] == '_closed') {
@@ -261,6 +416,8 @@ class ChatController extends StateNotifier<ChatState> {
             isBusy: false,
             streamDisconnected: true,
             streamReconnecting: false,
+            errorMessage: null,
+            errorCode: null,
           );
           break;
         }
@@ -270,17 +427,24 @@ class ChatController extends StateNotifier<ChatState> {
             status: 'error',
             errorMessage: frame['error'] as String? ?? 'Stream unauthorized',
             streamReconnecting: false,
+            streamDisconnected: false,
           );
           break;
         }
-        state = state.copyWith(streamReconnecting: false);
+        state = state.copyWith(
+          streamReconnecting: false,
+          streamDisconnected: false,
+        );
         _handleFrame(frame);
       }
-    } on Object catch (error) {
+    } on Object {
+      if (generation != _streamGeneration) return;
       state = state.copyWith(
         isBusy: false,
         streamDisconnected: true,
-        errorMessage: error.toString(),
+        streamReconnecting: false,
+        errorMessage: null,
+        errorCode: null,
       );
     }
   }
@@ -288,13 +452,25 @@ class ChatController extends StateNotifier<ChatState> {
   Future<void> retryStream() async {
     final runId = state.runId;
     if (runId == null) return;
+
+    _wsClient.disconnect();
     state = state.copyWith(
       streamDisconnected: false,
       streamReconnecting: false,
-      isBusy: true,
-      status: 'running',
       errorMessage: null,
+      errorCode: null,
     );
+
+    final run = await _chatRepo.getRun(runId);
+    if (run.isOk) {
+      final status = run.valueOrNull?.status;
+      if (status == 'done' || status == 'error') {
+        state = state.copyWith(isBusy: false, status: status);
+        return;
+      }
+    }
+
+    state = state.copyWith(isBusy: true, status: 'running');
     await _connectStream(runId);
   }
 
@@ -318,20 +494,13 @@ class ChatController extends StateNotifier<ChatState> {
       status: (state_, mode) {
         var next = state.copyWith(status: state_, mode: mode ?? state.mode);
         if (state_ == 'done' || state_ == 'error') {
-          next = next.copyWith(isBusy: false);
+          next = next.copyWith(isBusy: false, thinkingCompleted: true);
         }
         state = next;
       },
-      message: (_, deltaText) {
-        state = state.copyWith(
-          assistantText: state.assistantText + deltaText,
-        );
-      },
-      toolCall: (name, summary, status) {
-        state = state.copyWith(
-          toolCalls: [...state.toolCalls, '$name: $summary'],
-        );
-      },
+      message: (_, __) {},
+      thinking: (_, __, ___) {},
+      toolCall: (_, __, ___, ____) {},
       fileDiff: (path, patch) {
         state = state.copyWith(
           diffs: [...state.diffs, (path, patch)],
@@ -357,12 +526,16 @@ class ChatController extends StateNotifier<ChatState> {
         state = state.copyWith(
           isBusy: false,
           status: 'error',
+          errorCode: code,
           errorMessage: message,
-          errorRetryable: retryable,
+          errorRetryable: retryable || code == 'agent_not_found',
           errorHelpUrl: helpUrl,
+          thinkingCompleted: true,
         );
       },
     );
+
+    _applyRunContent(_runContent.applyEvent(event));
   }
 
   Future<void> stop() async {
@@ -399,6 +572,7 @@ class ChatController extends StateNotifier<ChatState> {
 
   @override
   void dispose() {
+    _streamGeneration += 1;
     _wsClient.dispose();
     super.dispose();
   }
@@ -416,6 +590,9 @@ class ChatState {
     this.userPrompt,
     this.assistantText = '',
     this.toolCalls = const [],
+    this.thinkingText = '',
+    this.thinkingDurationMs,
+    this.thinkingCompleted = false,
     this.diffs = const [],
     this.planMarkdown,
     this.prNumber,
@@ -424,6 +601,7 @@ class ChatState {
     this.tokensIn,
     this.tokensOut,
     this.errorMessage,
+    this.errorCode,
     this.errorRetryable = false,
     this.errorHelpUrl,
     this.models = const [],
@@ -432,6 +610,10 @@ class ChatState {
     this.lastSeq = 0,
     this.streamDisconnected = false,
     this.streamReconnecting = false,
+    this.pendingImages = const [],
+    this.selectedSkills = const [],
+    this.repoUrl,
+    this.baseBranch,
   });
 
   final String? runId;
@@ -441,7 +623,10 @@ class ChatState {
   final List<ChatTurn> turns;
   final String? userPrompt;
   final String assistantText;
-  final List<String> toolCalls;
+  final List<ChatToolCall> toolCalls;
+  final String thinkingText;
+  final int? thinkingDurationMs;
+  final bool thinkingCompleted;
   final List<(String path, String patch)> diffs;
   final String? planMarkdown;
   final int? prNumber;
@@ -450,6 +635,7 @@ class ChatState {
   final int? tokensIn;
   final int? tokensOut;
   final String? errorMessage;
+  final String? errorCode;
   final bool errorRetryable;
   final String? errorHelpUrl;
   final List<ModelItem> models;
@@ -458,6 +644,10 @@ class ChatState {
   final int lastSeq;
   final bool streamDisconnected;
   final bool streamReconnecting;
+  final List<ComposerImageAttachment> pendingImages;
+  final List<ComposerSkill> selectedSkills;
+  final String? repoUrl;
+  final String? baseBranch;
 
   ChatState copyWith({
     String? runId,
@@ -467,7 +657,10 @@ class ChatState {
     List<ChatTurn>? turns,
     String? userPrompt,
     String? assistantText,
-    List<String>? toolCalls,
+    List<ChatToolCall>? toolCalls,
+    String? thinkingText,
+    Object? thinkingDurationMs = _unset,
+    bool? thinkingCompleted,
     List<(String, String)>? diffs,
     String? planMarkdown,
     int? prNumber,
@@ -476,14 +669,19 @@ class ChatState {
     int? tokensIn,
     int? tokensOut,
     String? errorMessage,
+    Object? errorCode = _unset,
     bool? errorRetryable,
-    String? errorHelpUrl,
+    Object? errorHelpUrl = _unset,
     List<ModelItem>? models,
     Object? selectedModelId = _unset,
     List<ModelParameterValue>? selectedParams,
     int? lastSeq,
     bool? streamDisconnected,
     bool? streamReconnecting,
+    List<ComposerImageAttachment>? pendingImages,
+    List<ComposerSkill>? selectedSkills,
+    String? repoUrl,
+    String? baseBranch,
   }) {
     return ChatState(
       runId: runId ?? this.runId,
@@ -494,6 +692,11 @@ class ChatState {
       userPrompt: userPrompt ?? this.userPrompt,
       assistantText: assistantText ?? this.assistantText,
       toolCalls: toolCalls ?? this.toolCalls,
+      thinkingText: thinkingText ?? this.thinkingText,
+      thinkingDurationMs: identical(thinkingDurationMs, _unset)
+          ? this.thinkingDurationMs
+          : thinkingDurationMs as int?,
+      thinkingCompleted: thinkingCompleted ?? this.thinkingCompleted,
       diffs: diffs ?? this.diffs,
       planMarkdown: planMarkdown ?? this.planMarkdown,
       prNumber: prNumber ?? this.prNumber,
@@ -502,8 +705,13 @@ class ChatState {
       tokensIn: tokensIn ?? this.tokensIn,
       tokensOut: tokensOut ?? this.tokensOut,
       errorMessage: errorMessage ?? this.errorMessage,
+      errorCode: identical(errorCode, _unset)
+          ? this.errorCode
+          : errorCode as String?,
       errorRetryable: errorRetryable ?? this.errorRetryable,
-      errorHelpUrl: errorHelpUrl ?? this.errorHelpUrl,
+      errorHelpUrl: identical(errorHelpUrl, _unset)
+          ? this.errorHelpUrl
+          : errorHelpUrl as String?,
       models: models ?? this.models,
       selectedModelId: identical(selectedModelId, _unset)
           ? this.selectedModelId
@@ -512,6 +720,10 @@ class ChatState {
       lastSeq: lastSeq ?? this.lastSeq,
       streamDisconnected: streamDisconnected ?? this.streamDisconnected,
       streamReconnecting: streamReconnecting ?? this.streamReconnecting,
+      pendingImages: pendingImages ?? this.pendingImages,
+      selectedSkills: selectedSkills ?? this.selectedSkills,
+      repoUrl: repoUrl ?? this.repoUrl,
+      baseBranch: baseBranch ?? this.baseBranch,
     );
   }
 }
@@ -549,6 +761,10 @@ class ChatScreen extends ConsumerWidget {
     final controller = ref.read(chatControllerProvider(agentId).notifier);
     final online = ref.watch(connectivityOnlineProvider).valueOrNull ?? true;
     final selectedModel = _modelForId(state.models, state.selectedModelId);
+    final modelParamLabels = modelParamDisplayLabels(
+      selectedModel,
+      state.selectedParams,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -562,11 +778,18 @@ class ChatScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(l10n.chat, style: Theme.of(context).textTheme.titleMedium),
-            Text(
-              selectedModel?.displayName ?? l10n.modelAuto,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+            if (state.repoUrl != null && state.baseBranch != null)
+              Text(
+                '${repoNameFromUrl(state.repoUrl!)} · ${state.baseBranch!}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ChatModelSubtitle(
+              modelName: selectedModel?.displayName ?? l10n.modelAuto,
+              paramLabels: modelParamLabels,
             ),
           ],
         ),
@@ -612,31 +835,28 @@ class ChatScreen extends ConsumerWidget {
             ),
           ),
           if (!online)
-            MaterialBanner(
-              content: Text(l10n.errorNetwork),
+            _ChatInlineBanner(
               leading: const Icon(Icons.cloud_off),
-              actions: const [SizedBox.shrink()],
+              content: Text(l10n.errorNetwork),
             ),
           if (state.status == 'busy')
-            MaterialBanner(
-              content: Text(l10n.agentBusy),
+            _ChatInlineBanner(
               leading: const Icon(Icons.hourglass_top),
-              actions: const [SizedBox.shrink()],
+              content: Text(l10n.agentBusy),
             ),
           if (state.streamReconnecting)
-            MaterialBanner(
-              content: Text(l10n.streamReconnecting),
+            _ChatInlineBanner(
               leading: const SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
-              actions: const [SizedBox.shrink()],
+              content: Text(l10n.streamReconnecting),
             ),
           if (state.streamDisconnected)
-            MaterialBanner(
-              content: Text(l10n.streamDisconnected),
+            _ChatInlineBanner(
               leading: const Icon(Icons.wifi_off),
+              content: Text(l10n.streamDisconnected),
               actions: [
                 TextButton(
                   onPressed: controller.retryStream,
@@ -644,12 +864,16 @@ class ChatScreen extends ConsumerWidget {
                 ),
               ],
             ),
-          if (state.errorMessage != null)
-            MaterialBanner(
-              content: Text(state.errorMessage!),
+          if (state.errorMessage != null && !state.streamDisconnected)
+            _ChatInlineBanner(
               leading: Icon(
-                Icons.error,
+                Icons.error_outline_rounded,
                 color: Theme.of(context).colorScheme.error,
+              ),
+              content: Text(
+                state.errorCode == 'agent_not_found'
+                    ? l10n.errorAgentNotFound
+                    : state.errorMessage!,
               ),
               actions: [
                 if (state.errorHelpUrl != null)
@@ -667,12 +891,7 @@ class ChatScreen extends ConsumerWidget {
                   ),
                 if (state.errorRetryable)
                   TextButton(
-                    onPressed: () {
-                      final prompt = state.userPrompt;
-                      if (prompt != null && prompt.isNotEmpty) {
-                        controller.send(prompt);
-                      }
-                    },
+                    onPressed: controller.retryPrompt,
                     child: Text(l10n.retry),
                   ),
               ],
@@ -683,15 +902,64 @@ class ChatScreen extends ConsumerWidget {
               userPrompt: state.userPrompt,
               assistantText: state.assistantText,
               toolCalls: state.toolCalls,
+              thinkingText: state.thinkingText,
+              thinkingCompleted: state.thinkingCompleted,
+              thinkingDurationMs: state.thinkingDurationMs,
+              activityExpanded: state.isBusy,
             ),
           ),
           ChatComposer(
             enabled: !state.isBusy,
             isBusy: state.isBusy,
-            onSend: controller.send,
+            mode: ComposerInteractionMode.fromApi(state.mode),
+            images: state.pendingImages,
+            selectedSkills: state.selectedSkills,
+            onModeSelected: controller.setInteractionMode,
+            onPickImages: controller.pickImages,
+            onRemoveImage: controller.removePendingImage,
+            onSkillsChanged: controller.setSelectedSkills,
+            onSend: controller.sendPayload,
             onStop: controller.stop,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ChatInlineBanner extends StatelessWidget {
+  const _ChatInlineBanner({
+    required this.leading,
+    required this.content,
+    this.actions = const [],
+  });
+
+  final Widget leading;
+  final Widget content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: theme.colorScheme.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppTokens.spacingLg,
+          AppTokens.spacingSm,
+          AppTokens.spacingMd,
+          AppTokens.spacingSm,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            leading,
+            const SizedBox(width: AppTokens.spacingMd),
+            Expanded(child: content),
+            for (final action in actions) action,
+          ],
+        ),
       ),
     );
   }

@@ -15,6 +15,8 @@ function createMockDb() {
   const update = vi.fn().mockReturnValue({ set: updateSet });
   const insertValues = vi.fn().mockResolvedValue(undefined);
   const insert = vi.fn().mockReturnValue({ values: insertValues });
+  const deleteWhere = vi.fn().mockResolvedValue(undefined);
+  const deleteFn = vi.fn().mockReturnValue({ where: deleteWhere });
 
   const db = {
     query: {
@@ -23,6 +25,7 @@ function createMockDb() {
     },
     update,
     insert,
+    delete: deleteFn,
   } as unknown as Database;
 
   return {
@@ -33,6 +36,8 @@ function createMockDb() {
     insert,
     updateWhere,
     insertValues,
+    deleteFn,
+    deleteWhere,
   };
 }
 
@@ -98,5 +103,59 @@ describe("AuthService.rotateRefresh", () => {
     });
     expect(result?.newRefresh).toEqual(expect.any(String));
     expect(insertValues).toHaveBeenCalled();
+  });
+});
+
+describe("AuthService.deleteAccount", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns invalid when the password is wrong", async () => {
+    const { db, usersFindFirst } = createMockDb();
+    usersFindFirst.mockResolvedValue({
+      id: "user-1",
+      email: "user@example.com",
+      passwordHash: await import("argon2").then((a) =>
+        a.hash("correct", {
+          type: 2,
+          memoryCost: 65536,
+          timeCost: 3,
+          parallelism: 1,
+        }),
+      ),
+    });
+    const service = new AuthService(db, mockConfig);
+    const result = await service.deleteAccount({
+      userId: "user-1",
+      password: "wrong",
+    });
+    expect(result).toEqual({ ok: false, reason: "invalid" });
+  });
+
+  it("deletes the user when the password is valid", async () => {
+    const argon2 = await import("argon2");
+    const passwordHash = await argon2.hash("secret123", {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 1,
+    });
+    const { db, usersFindFirst, deleteFn, deleteWhere } = createMockDb();
+    usersFindFirst.mockResolvedValue({
+      id: "user-1",
+      email: "user@example.com",
+      passwordHash,
+    });
+    const service = new AuthService(db, mockConfig);
+    const revokeAll = vi.spyOn(service, "revokeAll").mockResolvedValue();
+    const result = await service.deleteAccount({
+      userId: "user-1",
+      password: "secret123",
+    });
+    expect(result).toEqual({ ok: true });
+    expect(revokeAll).toHaveBeenCalledWith("user-1");
+    expect(deleteFn).toHaveBeenCalled();
+    expect(deleteWhere).toHaveBeenCalled();
   });
 });

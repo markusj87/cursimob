@@ -1,10 +1,34 @@
 import { z } from "zod";
 
+export const runModeSchema = z.enum(["agent", "plan", "ask", "debug"]);
+
+export const runImageInputSchema = z.object({
+  data: z.string().min(1).max(5_000_000),
+  mimeType: z.string().min(1).max(64),
+});
+
+export const runSkillInputSchema = z.object({
+  description: z.string().min(1).max(500),
+  prompt: z.string().min(1).max(8_000),
+});
+
+export const runInputSchema = z
+  .object({
+    images: z.array(runImageInputSchema).max(4).optional(),
+    skills: z
+      .record(z.string().max(64), runSkillInputSchema)
+      .refine((skills) => Object.keys(skills).length <= 8, {
+        message: "Too many skills",
+      })
+      .optional(),
+  })
+  .strict();
+
 /** WebSocket and REST run event discriminated union. */
 export const statusEventSchema = z.object({
   type: z.literal("status"),
   state: z.enum(["queued", "running", "done", "error"]),
-  mode: z.enum(["agent", "plan"]).optional(),
+  mode: runModeSchema.optional(),
 });
 
 export const messageEventSchema = z.object({
@@ -15,9 +39,17 @@ export const messageEventSchema = z.object({
 
 export const toolCallEventSchema = z.object({
   type: z.literal("tool_call"),
+  callId: z.string().optional(),
   name: z.string(),
   summary: z.string(),
-  status: z.string().optional(),
+  status: z.enum(["running", "completed", "error"]).optional(),
+});
+
+export const thinkingEventSchema = z.object({
+  type: z.literal("thinking"),
+  deltaText: z.string().optional(),
+  completed: z.boolean().optional(),
+  durationMs: z.number().int().optional(),
 });
 
 export const fileDiffEventSchema = z.object({
@@ -58,6 +90,7 @@ export const errorEventSchema = z.object({
 export const runEventSchema = z.discriminatedUnion("type", [
   statusEventSchema,
   messageEventSchema,
+  thinkingEventSchema,
   toolCallEventSchema,
   fileDiffEventSchema,
   planEventSchema,

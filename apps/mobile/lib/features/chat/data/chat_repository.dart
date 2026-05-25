@@ -55,6 +55,7 @@ class ChatRepository {
     String? model,
     List<ModelParameterValue> params = const [],
     String? mode,
+    Map<String, dynamic>? runInput,
   }) async {
     try {
       final run = await _client.postJson(
@@ -70,6 +71,7 @@ class ChatRepository {
                     })
                 .toList(),
           if (mode != null) 'mode': mode,
+          if (runInput != null) 'runInput': runInput,
         },
         headers: {'Idempotency-Key': idempotencyKey},
         parser: (json) => json['id'] as String,

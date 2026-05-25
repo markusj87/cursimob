@@ -56,4 +56,16 @@ class AgentsRepository {
       return err(e);
     }
   }
+
+  Future<Result<Agent>> repairAgent(String id) async {
+    try {
+      final agent = await _client.postJson(
+        '/agents/$id/repair',
+        parser: Agent.fromJson,
+      );
+      return ok(agent);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
 }

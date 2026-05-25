@@ -4,6 +4,7 @@ import { and, eq, gt } from "drizzle-orm";
 import { runEvents, runs } from "../../db/schema.js";
 import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import { extractBearerToken, verifyAccessToken } from "../../lib/jwt.js";
+import { createRedisSubscriber, closeRedisSubscriber } from "../../lib/redis.js";
 import { afterSeqQuerySchema, uuidParamSchema } from "../../lib/route-params.js";
 
 /** WebSocket streaming with Postgres replay and Redis live fan-out. */
@@ -87,7 +88,7 @@ async function handleStream(
       socket.send(JSON.stringify(envelope));
     }
 
-    const subscriber = deps.redis.duplicate();
+    const subscriber = createRedisSubscriber(deps.redis, request.log);
     const channel = deps.publisher.channel(runId);
     await subscriber.subscribe(channel);
     subscriber.on("message", (_ch: string, message: string) => {
@@ -100,8 +101,7 @@ async function handleStream(
     });
 
     socket.on("close", () => {
-      void subscriber.unsubscribe(channel);
-      subscriber.disconnect();
+      void closeRedisSubscriber(subscriber, channel);
     });
   } catch {
     socket.close();

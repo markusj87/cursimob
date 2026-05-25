@@ -171,6 +171,67 @@ export async function registerAgentsRoutes(
   );
 
   r.post(
+    "/v1/agents/:id/repair",
+    { preHandler: requireAuth },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const { id } = request.params as { id: string };
+      const row = await deps.db.query.agents.findFirst({
+        where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
+      });
+      if (!row) {
+        return sendError(reply, 404, {
+          code: "not_found",
+          message: "Agent not found",
+          retryable: false,
+        });
+      }
+      const repaired = await deps.cursor.withUserKey(
+        deps.db,
+        request.userId,
+        async (apiKey) => {
+          const result = await deps.cursor.createAgent({
+            apiKey,
+            title: row.title,
+            repoUrl: row.repoUrl,
+            baseBranch: row.baseBranch,
+            defaultModel: row.defaultModel,
+            defaultParams: row.defaultParams ?? undefined,
+            defaultMode: row.defaultMode as "agent" | "plan",
+          });
+          if (!result.ok) {
+            throw result.error;
+          }
+          return result.value;
+        },
+      );
+      if (!repaired.ok) {
+        const status =
+          repaired.error.code === "integration_not_connected" ? 422 : 400;
+        return sendError(reply, status, {
+          code: repaired.error.code,
+          message: repaired.error.message,
+          retryable: repaired.error.retryable,
+          details: repaired.error.details,
+        });
+      }
+      const [updated] = await deps.db
+        .update(agents)
+        .set({ cursorAgentId: repaired.value.cursorAgentId })
+        .where(eq(agents.id, id))
+        .returning();
+      await writeAudit(deps.db, {
+        userId: request.userId,
+        action: "agent_repaired",
+        payload: { agentId: id, cursorAgentId: repaired.value.cursorAgentId },
+      });
+      return formatAgent(updated!);
+    },
+  );
+
+  r.post(
     "/v1/agents/:id/archive",
     { preHandler: requireAuth },
     async (request, reply) => {

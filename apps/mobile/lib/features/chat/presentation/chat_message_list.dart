@@ -2,8 +2,11 @@ import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/empty_state.dart';
+import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
+import 'package:cursimob/features/chat/presentation/chat_activity_panel.dart';
 import 'package:cursimob/features/chat/presentation/chat_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
 class ChatMessageList extends StatelessWidget {
   const ChatMessageList({
@@ -12,18 +15,27 @@ class ChatMessageList extends StatelessWidget {
     required this.userPrompt,
     required this.assistantText,
     required this.toolCalls,
+    this.thinkingText = '',
+    this.thinkingCompleted = false,
+    this.thinkingDurationMs,
+    this.activityExpanded = true,
   });
 
   final List<ChatTurn> turns;
   final String? userPrompt;
   final String assistantText;
-  final List<String> toolCalls;
+  final List<ChatToolCall> toolCalls;
+  final String thinkingText;
+  final bool thinkingCompleted;
+  final int? thinkingDurationMs;
+  final bool activityExpanded;
 
   @override
   Widget build(BuildContext context) {
     final hasCurrent = (userPrompt != null && userPrompt!.isNotEmpty) ||
         assistantText.isNotEmpty ||
-        toolCalls.isNotEmpty;
+        toolCalls.isNotEmpty ||
+        thinkingText.isNotEmpty;
 
     if (turns.isEmpty && !hasCurrent) {
       final l10n = context.l10n;
@@ -46,15 +58,31 @@ class ChatMessageList extends StatelessWidget {
         children: [
           for (final turn in turns) ...[
             _UserBubble(text: turn.userPrompt),
+            if (turn.hasActivity)
+              ChatActivityPanel(
+                thinkingText: turn.thinkingText,
+                thinkingCompleted: true,
+                thinkingDurationMs: turn.thinkingDurationMs,
+                toolCalls: turn.toolCalls,
+                expanded: false,
+              ),
             if (turn.assistantText.isNotEmpty)
               _AssistantBubble(text: turn.assistantText),
-            ...turn.toolCalls.map(_ToolChip.new),
             const SizedBox(height: AppTokens.spacingMd),
           ],
           if (userPrompt != null && userPrompt!.isNotEmpty)
             _UserBubble(text: userPrompt!),
+          if (thinkingText.isNotEmpty ||
+              toolCalls.isNotEmpty ||
+              !thinkingCompleted)
+            ChatActivityPanel(
+              thinkingText: thinkingText,
+              thinkingCompleted: thinkingCompleted,
+              thinkingDurationMs: thinkingDurationMs,
+              toolCalls: toolCalls,
+              expanded: activityExpanded,
+            ),
           if (assistantText.isNotEmpty) _AssistantBubble(text: assistantText),
-          ...toolCalls.map(_ToolChip.new),
         ],
       ),
     );
@@ -131,52 +159,19 @@ class _AssistantBubble extends StatelessWidget {
             bottomRight: Radius.circular(AppTokens.radiusLg),
           ),
         ),
-        child: SelectableText(text, style: theme.textTheme.bodyLarge),
-      ),
-    );
-  }
-}
-
-class _ToolChip extends StatelessWidget {
-  const _ToolChip(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ext = theme.extension<AppThemeExtension>();
-    final background = ext?.surfaceHigh ?? theme.colorScheme.surfaceContainerHigh;
-    final border = ext?.border ?? theme.colorScheme.outlineVariant;
-    final foreground =
-        ext?.textSecondary ?? theme.colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppTokens.spacingSm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.spacingMd,
-          vertical: AppTokens.spacingSm,
-        ),
-        decoration: BoxDecoration(
-          color: background,
-          border: Border.all(color: border),
-          borderRadius: BorderRadius.circular(AppTokens.radiusSm),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.terminal_rounded, size: 14, color: foreground),
-            const SizedBox(width: AppTokens.spacingSm),
-            Flexible(
-              child: Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFamily: AppTokens.fontFamilyMono,
-                  color: foreground,
-                ),
-              ),
+        child: MarkdownBody(
+          data: text,
+          selectable: true,
+          shrinkWrap: true,
+          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+            p: theme.textTheme.bodyLarge,
+            h1: theme.textTheme.titleLarge,
+            h2: theme.textTheme.titleMedium,
+            h3: theme.textTheme.titleSmall,
+            code: theme.textTheme.bodyMedium?.copyWith(
+              fontFamily: AppTokens.fontFamilyMono,
             ),
-          ],
+          ),
         ),
       ),
     );

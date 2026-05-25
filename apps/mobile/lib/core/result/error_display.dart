@@ -11,6 +11,7 @@ String localizedErrorMessage(BuildContext context, AppError error) {
     'unauthorized' => l10n.errorUnauthorized,
     'validation_error' => l10n.errorValidation,
     'agent_busy' => l10n.agentBusy,
+    'agent_not_found' => l10n.errorAgentNotFound,
     _ => error.message.isNotEmpty ? error.message : l10n.errorGeneric,
   };
 }

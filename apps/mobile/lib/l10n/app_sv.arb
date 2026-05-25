@@ -59,8 +59,10 @@
   "errors": "Fel",
   "errorGeneric": "Något gick fel",
   "errorNetwork": "Nätverksfel. Kontrollera din anslutning.",
+  "connectionErrorBody": "Kunde inte nå cursimob-servern. Kontrollera att API:et körs och försök igen.",
   "errorUnauthorized": "Logga in igen",
   "errorValidation": "Kontrollera dina uppgifter",
+  "errorAgentNotFound": "Cursor-agenten saknas. Försök skicka meddelandet igen.",
   "retry": "Försök igen",
   "logout": "Logga ut",
   "welcome": "Kör Cursor-agenter var som helst",
@@ -81,6 +83,35 @@
   "statusError": "Fel",
   "statusIdle": "Vilar",
   "composerHint": "Skriv till din agent…",
+  "composerAdd": "Lägg till kontext",
+  "composerModeAgent": "Agent",
+  "composerModePlan": "Plan",
+  "composerModeAsk": "Ask",
+  "composerModeDebug": "Debug",
+  "composerAttachImage": "Bild",
+  "composerSkillsTitle": "Skills",
+  "chatThinking": "Tänker",
+  "chatWorking": "Arbetar",
+  "chatThoughtComplete": "Tänkte klart",
+  "chatThoughtForSeconds": "Tänkte i {seconds}s",
+  "@chatThoughtForSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivitySteps": "{completed} av {total} steg",
+  "@chatActivitySteps": {
+    "placeholders": {
+      "completed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "chatEmptyTitle": "Fråga vad som helst",
   "chatEmptyBody": "Beskriv vad du vill att agenten ska göra. Den läser kod, redigerar filer och öppnar PR:er.",
   "tokensIn": "Tokens in",
@@ -117,6 +148,19 @@
   "settingsLegal": "Juridiskt",
   "settingsPrivacy": "Integritetspolicy",
   "settingsTerms": "Användarvillkor",
+  "settingsThirdParty": "Tredjepartstjänster",
+  "settingsThirdPartySubtitle": "Cursor kör agenter enligt egna villkor och integritetspolicy",
+  "settingsDeleteAccount": "Radera konto",
+  "settingsDeleteAccountSubtitle": "Ta bort ditt konto och lagrad data permanent",
+  "settingsDeleteAccountConfirmTitle": "Radera ditt konto?",
+  "settingsDeleteAccountConfirmBody": "Detta raderar permanent ditt konto, krypterade Cursor-nyckel, sessioner och chatthistorik. Det går inte att ångra.",
+  "settingsDeleteAccountConfirmAction": "Radera konto",
+  "settingsDeleteAccountPasswordHint": "Ange ditt lösenord för att bekräfta",
+  "settingsDeleteAccountFailed": "Kunde inte radera kontot. Kontrollera lösenordet och försök igen.",
+  "registerLegalConsentLead": "Jag godkänner",
+  "registerLegalConsentAnd": "och",
+  "registerAcceptRequired": "Godkänn villkoren för att fortsätta",
+  "legalLoadFailed": "Kunde inte ladda dokumentet",
   "viewAll": "Visa alla",
   "agentsRecent": "Senaste",
   "agentsAll": "Alla sessioner"

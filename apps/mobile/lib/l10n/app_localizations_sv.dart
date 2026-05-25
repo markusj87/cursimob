@@ -194,10 +194,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorNetwork => 'Nätverksfel. Kontrollera din anslutning.';
 
   @override
+  String get connectionErrorBody =>
+      'Kunde inte nå cursimob-servern. Kontrollera att API:et körs och försök igen.';
+
+  @override
   String get errorUnauthorized => 'Logga in igen';
 
   @override
   String get errorValidation => 'Kontrollera dina uppgifter';
+
+  @override
+  String get errorAgentNotFound =>
+      'Cursor-agenten saknas. Försök skicka meddelandet igen.';
 
   @override
   String get retry => 'Försök igen';
@@ -261,6 +269,46 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get composerHint => 'Skriv till din agent…';
+
+  @override
+  String get composerAdd => 'Lägg till kontext';
+
+  @override
+  String get composerModeAgent => 'Agent';
+
+  @override
+  String get composerModePlan => 'Plan';
+
+  @override
+  String get composerModeAsk => 'Ask';
+
+  @override
+  String get composerModeDebug => 'Debug';
+
+  @override
+  String get composerAttachImage => 'Bild';
+
+  @override
+  String get composerSkillsTitle => 'Skills';
+
+  @override
+  String get chatThinking => 'Tänker';
+
+  @override
+  String get chatWorking => 'Arbetar';
+
+  @override
+  String get chatThoughtComplete => 'Tänkte klart';
+
+  @override
+  String chatThoughtForSeconds(int seconds) {
+    return 'Tänkte i ${seconds}s';
+  }
+
+  @override
+  String chatActivitySteps(int completed, int total) {
+    return '$completed av $total steg';
+  }
 
   @override
   String get chatEmptyTitle => 'Fråga vad som helst';
@@ -372,6 +420,50 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsTerms => 'Användarvillkor';
+
+  @override
+  String get settingsThirdParty => 'Tredjepartstjänster';
+
+  @override
+  String get settingsThirdPartySubtitle =>
+      'Cursor kör agenter enligt egna villkor och integritetspolicy';
+
+  @override
+  String get settingsDeleteAccount => 'Radera konto';
+
+  @override
+  String get settingsDeleteAccountSubtitle =>
+      'Ta bort ditt konto och lagrad data permanent';
+
+  @override
+  String get settingsDeleteAccountConfirmTitle => 'Radera ditt konto?';
+
+  @override
+  String get settingsDeleteAccountConfirmBody =>
+      'Detta raderar permanent ditt konto, krypterade Cursor-nyckel, sessioner och chatthistorik. Det går inte att ångra.';
+
+  @override
+  String get settingsDeleteAccountConfirmAction => 'Radera konto';
+
+  @override
+  String get settingsDeleteAccountPasswordHint =>
+      'Ange ditt lösenord för att bekräfta';
+
+  @override
+  String get settingsDeleteAccountFailed =>
+      'Kunde inte radera kontot. Kontrollera lösenordet och försök igen.';
+
+  @override
+  String get registerLegalConsentLead => 'Jag godkänner';
+
+  @override
+  String get registerLegalConsentAnd => 'och';
+
+  @override
+  String get registerAcceptRequired => 'Godkänn villkoren för att fortsätta';
+
+  @override
+  String get legalLoadFailed => 'Kunde inte ladda dokumentet';
 
   @override
   String get viewAll => 'Visa alla';

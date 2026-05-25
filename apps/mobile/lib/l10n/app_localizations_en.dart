@@ -194,10 +194,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNetwork => 'Network error. Check your connection.';
 
   @override
+  String get connectionErrorBody =>
+      'Could not reach the cursimob server. Make sure the API is running and try again.';
+
+  @override
   String get errorUnauthorized => 'Please log in again';
 
   @override
   String get errorValidation => 'Please check your input';
+
+  @override
+  String get errorAgentNotFound =>
+      'This Cursor cloud agent is missing. Try sending your message again.';
 
   @override
   String get retry => 'Retry';
@@ -261,6 +269,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get composerHint => 'Message your agent…';
+
+  @override
+  String get composerAdd => 'Add context';
+
+  @override
+  String get composerModeAgent => 'Agent';
+
+  @override
+  String get composerModePlan => 'Plan';
+
+  @override
+  String get composerModeAsk => 'Ask';
+
+  @override
+  String get composerModeDebug => 'Debug';
+
+  @override
+  String get composerAttachImage => 'Image';
+
+  @override
+  String get composerSkillsTitle => 'Skills';
+
+  @override
+  String get chatThinking => 'Thinking';
+
+  @override
+  String get chatWorking => 'Working';
+
+  @override
+  String get chatThoughtComplete => 'Finished thinking';
+
+  @override
+  String chatThoughtForSeconds(int seconds) {
+    return 'Thought for ${seconds}s';
+  }
+
+  @override
+  String chatActivitySteps(int completed, int total) {
+    return '$completed of $total steps';
+  }
 
   @override
   String get chatEmptyTitle => 'Ask anything';
@@ -372,6 +420,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTerms => 'Terms of service';
+
+  @override
+  String get settingsThirdParty => 'Third-party services';
+
+  @override
+  String get settingsThirdPartySubtitle =>
+      'Cursor runs agents under its own terms and privacy policy';
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountSubtitle =>
+      'Permanently remove your account and stored data';
+
+  @override
+  String get settingsDeleteAccountConfirmTitle => 'Delete your account?';
+
+  @override
+  String get settingsDeleteAccountConfirmBody =>
+      'This permanently deletes your account, encrypted Cursor key, sessions, and chat history. This cannot be undone.';
+
+  @override
+  String get settingsDeleteAccountConfirmAction => 'Delete account';
+
+  @override
+  String get settingsDeleteAccountPasswordHint =>
+      'Enter your password to confirm';
+
+  @override
+  String get settingsDeleteAccountFailed =>
+      'Could not delete account. Check your password and try again.';
+
+  @override
+  String get registerLegalConsentLead => 'I agree to the';
+
+  @override
+  String get registerLegalConsentAnd => 'and';
+
+  @override
+  String get registerAcceptRequired => 'Accept the terms to continue';
+
+  @override
+  String get legalLoadFailed => 'Could not load this document';
 
   @override
   String get viewAll => 'View all';
