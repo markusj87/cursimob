@@ -22,6 +22,9 @@ abstract final class AppConfig {
   static const refreshTokenKey = 'refresh_token';
   static const themeModeKey = 'pref_theme_mode';
   static const localeKey = 'pref_locale';
+  static const allowInsecureTransport = bool.fromEnvironment(
+    'ALLOW_INSECURE_TRANSPORT',
+  );
 
   static String get _devApiBaseUrl {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -38,7 +41,7 @@ abstract final class AppConfig {
   }
 
   static void _enforceSecureTransport(String url, {required bool isWebSocket}) {
-    if (!kReleaseMode) {
+    if (!kReleaseMode || allowInsecureTransport) {
       return;
     }
     final scheme = Uri.parse(url).scheme;
