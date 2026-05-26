@@ -91,6 +91,8 @@
   "noSessions": "No sessions yet",
   "noSessionsBody": "Start a new session to send your first prompt to a Cursor cloud agent.",
   "modelPicker": "Model",
+  "searchModels": "Search models",
+  "noModelMatches": "No models match your search",
   "modelAuto": "Auto",
   "modelAutoDescription": "Let Cursor pick the best model for the prompt.",
   "modelParameters": "Parameters",

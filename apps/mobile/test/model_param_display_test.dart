@@ -1,5 +1,6 @@
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/model_param_display.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -54,5 +55,52 @@ void main() {
 
   test('returns empty list when model is null', () {
     expect(modelParamDisplayLabels(null, const []), isEmpty);
+  });
+
+  test('capitalizes boolean parameter option labels', () {
+    expect(modelParameterOptionLabel('false', 'false'), 'False');
+    expect(modelParameterOptionLabel('true'), 'True');
+    expect(modelParameterOptionLabel('fast', 'Fast'), 'Fast');
+  });
+
+  test('maps icon tokens to icons and hides raw token text', () {
+    expect(isCursorParameterIconToken(':icon-brain:'), isTrue);
+    expect(isCursorParameterIconToken('Thinking'), isFalse);
+    expect(cursorParameterIcon(':icon-brain:'), Icons.psychology_outlined);
+    expect(modelParameterOptionLabel('true', ':icon-brain:'), isEmpty);
+  });
+
+  test('shows parameter name in header when thinking icon option is selected', () {
+    const thinkingModel = ModelItem(
+      id: 'claude-sonnet-4.6',
+      displayName: 'Sonnet 4.6',
+      parameters: [
+        ModelParameterDefinition(
+          id: 'thinking',
+          displayName: 'Thinking',
+          values: [
+            ModelParameterValue(value: 'false', displayName: 'false'),
+            ModelParameterValue(value: 'true', displayName: ':icon-brain:'),
+          ],
+        ),
+      ],
+    );
+
+    expect(
+      modelParamDisplayLabels(thinkingModel, const [
+        ModelParameterValue(id: 'thinking', value: 'true'),
+      ]),
+      ['Thinking'],
+    );
+    expect(
+      modelParamDisplayLabels(thinkingModel, const [
+        ModelParameterValue(
+          id: 'thinking',
+          value: 'true',
+          displayName: ':icon-brain:',
+        ),
+      ]),
+      ['Thinking'],
+    );
   });
 }

@@ -77,6 +77,8 @@
   "noSessions": "Aucune session pour l'instant",
   "noSessionsBody": "Démarrez une nouvelle session pour envoyer votre premier prompt à un agent cloud Cursor.",
   "modelPicker": "Modèle",
+  "searchModels": "Rechercher des modèles",
+  "noModelMatches": "Aucun modèle ne correspond à la recherche",
   "modelAuto": "Auto",
   "modelAutoDescription": "Laissez Cursor choisir le meilleur modèle pour le prompt.",
   "modelParameters": "Paramètres",

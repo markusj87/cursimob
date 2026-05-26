@@ -252,6 +252,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modelPicker => 'Model';
 
   @override
+  String get searchModels => 'Search models';
+
+  @override
+  String get noModelMatches => 'No models match your search';
+
+  @override
   String get modelAuto => 'Auto';
 
   @override

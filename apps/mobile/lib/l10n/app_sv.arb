@@ -77,6 +77,8 @@
   "noSessions": "Inga sessioner ännu",
   "noSessionsBody": "Starta en ny session för att skicka din första prompt till en Cursor-molnagent.",
   "modelPicker": "Modell",
+  "searchModels": "Sök modeller",
+  "noModelMatches": "Inga modeller matchar sökningen",
   "modelAuto": "Auto",
   "modelAutoDescription": "Låt Cursor välja bästa modell för prompten.",
   "modelParameters": "Inställningar",

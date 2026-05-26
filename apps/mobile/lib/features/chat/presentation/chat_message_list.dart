@@ -3,6 +3,7 @@ import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/empty_state.dart';
 import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
+import 'package:cursimob/features/chat/presentation/chat_animations.dart';
 import 'package:cursimob/features/chat/presentation/chat_activity_panel.dart';
 import 'package:cursimob/features/chat/domain/chat_turn.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ class ChatMessageList extends StatefulWidget {
     this.thinkingCompleted = false,
     this.thinkingDurationMs,
     this.activityExpanded = true,
+    this.isBusy = false,
   });
 
   final List<ChatTurn> turns;
@@ -29,6 +31,7 @@ class ChatMessageList extends StatefulWidget {
   final bool thinkingCompleted;
   final int? thinkingDurationMs;
   final bool activityExpanded;
+  final bool isBusy;
 
   @override
   State<ChatMessageList> createState() => _ChatMessageListState();
@@ -45,9 +48,10 @@ class _ChatMessageListState extends State<ChatMessageList> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _scrollToBottom(animated: false),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scrollToBottom(animated: false);
+    });
   }
 
   @override
@@ -62,7 +66,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
     super.didUpdateWidget(oldWidget);
     if (_pinnedToBottom && _contentChanged(oldWidget)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _scrollToBottom(animated: false);
+        if (!mounted) return;
+        _scrollToBottom(animated: widget.isBusy);
       });
     }
   }
@@ -75,7 +80,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
         oldWidget.thinkingText != widget.thinkingText ||
         oldWidget.thinkingCompleted != widget.thinkingCompleted ||
         oldWidget.thinkingDurationMs != widget.thinkingDurationMs ||
-        oldWidget.activityExpanded != widget.activityExpanded;
+        oldWidget.activityExpanded != widget.activityExpanded ||
+        oldWidget.isBusy != widget.isBusy;
   }
 
   void _onScroll() {
@@ -111,6 +117,15 @@ class _ChatMessageListState extends State<ChatMessageList> {
     }
   }
 
+  bool get _shouldShowCurrentActivity {
+    final hasContent =
+        widget.thinkingText.isNotEmpty || widget.toolCalls.isNotEmpty;
+    if (widget.isBusy) {
+      return hasContent || !widget.thinkingCompleted;
+    }
+    return hasContent;
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasCurrent =
@@ -132,6 +147,12 @@ class _ChatMessageListState extends State<ChatMessageList> {
     final theme = Theme.of(context);
     final ext = theme.extension<AppThemeExtension>();
     final border = ext?.border ?? theme.colorScheme.outlineVariant;
+
+    final showTypingIndicator =
+        widget.isBusy &&
+        widget.assistantText.isEmpty &&
+        widget.thinkingText.isEmpty &&
+        widget.toolCalls.isEmpty;
 
     return Stack(
       alignment: Alignment.bottomCenter,
@@ -162,19 +183,28 @@ class _ChatMessageListState extends State<ChatMessageList> {
                 const SizedBox(height: AppTokens.spacingMd),
               ],
               if (widget.userPrompt != null && widget.userPrompt!.isNotEmpty)
-                _UserBubble(text: widget.userPrompt!),
-              if (widget.thinkingText.isNotEmpty ||
-                  widget.toolCalls.isNotEmpty ||
-                  !widget.thinkingCompleted)
+                ChatFadeSlideIn(
+                  enabled: widget.isBusy,
+                  child: _UserBubble(text: widget.userPrompt!),
+                ),
+              if (_shouldShowCurrentActivity)
                 ChatActivityPanel(
                   thinkingText: widget.thinkingText,
                   thinkingCompleted: widget.thinkingCompleted,
                   thinkingDurationMs: widget.thinkingDurationMs,
                   toolCalls: widget.toolCalls,
                   expanded: widget.activityExpanded,
+                  animateIn: widget.isBusy,
                 ),
+              if (showTypingIndicator) const ChatTypingIndicator(),
               if (widget.assistantText.isNotEmpty)
-                _AssistantBubble(text: widget.assistantText),
+                ChatFadeSlideIn(
+                  enabled: widget.isBusy,
+                  child: _AssistantBubble(
+                    text: widget.assistantText,
+                    isStreaming: widget.isBusy,
+                  ),
+                ),
             ],
           ),
         ),
@@ -264,9 +294,10 @@ class _UserBubble extends StatelessWidget {
 }
 
 class _AssistantBubble extends StatelessWidget {
-  const _AssistantBubble({required this.text});
+  const _AssistantBubble({required this.text, this.isStreaming = false});
 
   final String text;
+  final bool isStreaming;
 
   @override
   Widget build(BuildContext context) {
@@ -295,19 +326,35 @@ class _AssistantBubble extends StatelessWidget {
             bottomRight: Radius.circular(AppTokens.radiusLg),
           ),
         ),
-        child: MarkdownBody(
-          data: text,
-          selectable: true,
-          shrinkWrap: true,
-          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-            p: theme.textTheme.bodyLarge,
-            h1: theme.textTheme.titleLarge,
-            h2: theme.textTheme.titleMedium,
-            h3: theme.textTheme.titleSmall,
-            code: theme.textTheme.bodyMedium?.copyWith(
-              fontFamily: AppTokens.fontFamilyMono,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MarkdownBody(
+              data: text,
+              selectable: true,
+              shrinkWrap: true,
+              styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                p: theme.textTheme.bodyLarge,
+                h1: theme.textTheme.titleLarge,
+                h2: theme.textTheme.titleMedium,
+                h3: theme.textTheme.titleSmall,
+                code: theme.textTheme.bodyMedium?.copyWith(
+                  fontFamily: AppTokens.fontFamilyMono,
+                ),
+              ),
             ),
-          ),
+            if (isStreaming)
+              Padding(
+                padding: const EdgeInsets.only(top: AppTokens.spacingXs),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ChatStreamingCursor(color: theme.colorScheme.primary),
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );

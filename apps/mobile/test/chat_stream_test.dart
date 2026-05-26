@@ -80,6 +80,28 @@ void main() {
     expect(find.textContaining('lib/main.dart'), findsOneWidget);
     expect(find.textContaining('Checking the entrypoint'), findsOneWidget);
   });
+
+  testWidgets('hides empty thinking panel when agent is idle', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalization.localizationsDelegates,
+        supportedLocales: AppLocalization.supportedLocales,
+        home: const Scaffold(
+          body: ChatMessageList(
+            userPrompt: 'Fix the bug',
+            assistantText: 'Done.',
+            toolCalls: [],
+            thinkingCompleted: false,
+            isBusy: false,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Done.'), findsOneWidget);
+    expect(find.text('Thinking'), findsNothing);
+  });
 }
 
 /// Minimal stand-in for stream event application in tests.

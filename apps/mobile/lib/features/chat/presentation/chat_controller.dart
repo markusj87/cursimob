@@ -7,6 +7,7 @@ import 'package:cursimob/features/chat/domain/chat_turn.dart';
 import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
+import 'package:cursimob/features/chat/presentation/chat_active_run.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
 import 'package:cursimob/features/chat/presentation/chat_event_applier.dart';
 import 'package:cursimob/features/chat/presentation/chat_history_hydrator.dart';
@@ -44,6 +45,7 @@ class ChatController extends StateNotifier<ChatState> {
 
   Future<void> _init() async {
     await Future.wait([_loadModels(), _loadAgentDefaults(), _hydrateHistory()]);
+    await _resumeActiveRunIfAny();
   }
 
   Future<void> _loadModels() async {
@@ -204,6 +206,40 @@ class ChatController extends StateNotifier<ChatState> {
     }
   }
 
+  Future<void> _resumeActiveRunIfAny() async {
+    final runsResult = await _chatRepo.listAgentRuns(agentId);
+    if (runsResult.isErr) return;
+
+    final active = findActiveAgentRun(runsResult.valueOrNull ?? const []);
+    if (active == null) return;
+
+    final detail = await _chatRepo.getRun(active.id);
+    if (detail.isErr) return;
+    final run = detail.valueOrNull;
+    if (run == null) return;
+
+    state = state.copyWith(
+      runId: run.id,
+      userPrompt: run.prompt,
+      isBusy: true,
+      status: chatStatusForRun(run.status),
+      assistantText: '',
+      toolCalls: const [],
+      thinkingText: '',
+      thinkingDurationMs: null,
+      thinkingCompleted: false,
+      lastSeq: 0,
+      streamDisconnected: false,
+      streamReconnecting: false,
+      errorMessage: null,
+      errorCode: null,
+      errorRetryable: false,
+      errorHelpUrl: null,
+    );
+
+    await _connectStream(run.id);
+  }
+
   Future<void> retryPrompt() async {
     final prompt = state.userPrompt;
     if (prompt == null || prompt.isEmpty || state.isBusy) return;
@@ -250,8 +286,25 @@ class ChatController extends StateNotifier<ChatState> {
     );
   }
 
+  void _finalizeCompletedTurn() {
+    if (state.userPrompt == null || state.userPrompt!.isEmpty) return;
+    _commitCurrentTurnIfNeeded();
+    state = state.copyWith(
+      isBusy: false,
+      thinkingCompleted: true,
+      userPrompt: null,
+      assistantText: '',
+      toolCalls: const [],
+      thinkingText: '',
+      thinkingDurationMs: null,
+    );
+  }
+
   void _applyEvent(RunEvent event) {
     state = applyRunEvent(state, event);
+    if (state.status == 'done' || state.status == 'error') {
+      _finalizeCompletedTurn();
+    }
   }
 
   Future<String?> _ensureAccessToken() async {
@@ -292,9 +345,12 @@ class ChatController extends StateNotifier<ChatState> {
     if (generation != _streamGeneration) return;
 
     if (state.status == 'done' || state.status == 'error') {
+      _finalizeCompletedTurn();
       state = state.copyWith(isBusy: false, streamDisconnected: false);
       return;
     }
+
+    state = state.copyWith(isBusy: true);
 
     final token = await _ensureAccessToken();
     if (generation != _streamGeneration) return;
@@ -425,20 +481,30 @@ class ChatController extends StateNotifier<ChatState> {
       return;
     }
     state = state.copyWith(isBusy: false, status: 'done');
+    _finalizeCompletedTurn();
   }
 
   void selectModel(String? modelId) {
     state = state.copyWith(selectedModelId: modelId, selectedParams: const []);
   }
 
-  void selectModelWithParams(
+  Future<void> selectModelWithParams(
     String? modelId,
     List<ModelParameterValue> params,
-  ) {
+  ) async {
     state = state.copyWith(
       selectedModelId: modelId,
       selectedParams: List.unmodifiable(params),
     );
+
+    final result = await _agentsRepo.updateAgent(
+      agentId,
+      defaultModel: modelId ?? '',
+      defaultParams: params,
+    );
+    if (result.isErr) {
+      state = state.copyWith(errorMessage: result.errorOrNull?.message);
+    }
   }
 
   void applyTestEvent(RunEvent event) => _applyEvent(event);

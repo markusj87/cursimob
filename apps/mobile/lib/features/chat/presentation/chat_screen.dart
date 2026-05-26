@@ -181,6 +181,7 @@ class ChatScreen extends ConsumerWidget {
               thinkingCompleted: state.thinkingCompleted,
               thinkingDurationMs: state.thinkingDurationMs,
               activityExpanded: state.isBusy,
+              isBusy: state.isBusy,
             ),
           ),
           ChatComposer(

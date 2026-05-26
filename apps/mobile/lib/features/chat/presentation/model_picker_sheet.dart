@@ -2,6 +2,7 @@ import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
+import 'package:cursimob/features/chat/presentation/model_param_display.dart';
 import 'package:flutter/material.dart';
 
 Future<void> showModelPickerSheet(
@@ -9,8 +10,8 @@ Future<void> showModelPickerSheet(
   required List<ModelItem> models,
   required String? selectedId,
   required List<ModelParameterValue> selectedParams,
-  required void Function(String? modelId, List<ModelParameterValue> params)
-  onSelected,
+  required Future<void> Function(String? modelId, List<ModelParameterValue> params)
+      onSelected,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -39,7 +40,7 @@ class _ModelPickerSheetBody extends StatefulWidget {
   final List<ModelItem> models;
   final String? selectedId;
   final List<ModelParameterValue> selectedParams;
-  final void Function(String? modelId, List<ModelParameterValue> params)
+  final Future<void> Function(String? modelId, List<ModelParameterValue> params)
   onSelected;
 
   @override
@@ -52,6 +53,41 @@ class _ModelPickerSheetBodyState extends State<_ModelPickerSheetBody> {
     for (final param in widget.selectedParams)
       if (param.id != null) param.id!: param.value,
   };
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<ModelItem> get _filteredModels {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      return widget.models;
+    }
+
+    return widget.models.where((model) {
+      if (model.displayName.toLowerCase().contains(query)) {
+        return true;
+      }
+      if (model.id.toLowerCase().contains(query)) {
+        return true;
+      }
+      final description = model.description;
+      return description != null && description.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  bool get _showAutoOption {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      return true;
+    }
+    final l10n = context.l10n;
+    return l10n.modelAuto.toLowerCase().contains(query) ||
+        l10n.modelAutoDescription.toLowerCase().contains(query);
+  }
 
   ModelItem? get _selectedModel {
     for (final model in widget.models) {
@@ -97,6 +133,7 @@ class _ModelPickerSheetBodyState extends State<_ModelPickerSheetBody> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final ext = AppThemeExtension.of(context);
+    final filteredModels = _filteredModels;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -123,24 +160,54 @@ class _ModelPickerSheetBodyState extends State<_ModelPickerSheetBody> {
               ),
             ),
             Divider(height: 1, color: ext.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppTokens.spacingLg,
+                AppTokens.spacingMd,
+                AppTokens.spacingLg,
+                AppTokens.spacingSm,
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l10n.searchModels,
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                        ),
+                  isDense: true,
+                ),
+              ),
+            ),
             Expanded(
               child: ListView(
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(
                   AppTokens.spacingLg,
-                  AppTokens.spacingMd,
+                  AppTokens.spacingSm,
                   AppTokens.spacingLg,
                   AppTokens.spacingLg,
                 ),
                 children: [
-                  _ModelOptionTile(
-                    title: l10n.modelAuto,
-                    subtitle: l10n.modelAutoDescription,
-                    icon: Icons.bolt_rounded,
-                    selected: _selectedId == null,
-                    onTap: () => _selectModel(null),
-                  ),
-                  ...widget.models.expand((model) sync* {
+                  if (_showAutoOption)
+                    _ModelOptionTile(
+                      title: l10n.modelAuto,
+                      subtitle: l10n.modelAutoDescription,
+                      icon: Icons.bolt_rounded,
+                      selected: _selectedId == null,
+                      onTap: () => _selectModel(null),
+                    ),
+                  if (_showAutoOption && filteredModels.isNotEmpty)
+                    const SizedBox(height: AppTokens.spacingSm),
+                  ...filteredModels.expand((model) sync* {
                     yield const SizedBox(height: AppTokens.spacingSm);
                     yield _ModelOptionTile(
                       title: model.displayName,
@@ -174,6 +241,16 @@ class _ModelPickerSheetBodyState extends State<_ModelPickerSheetBody> {
                         l10n.errorGeneric,
                         style: theme.textTheme.bodyMedium,
                       ),
+                    )
+                  else if (filteredModels.isEmpty && !_showAutoOption)
+                    Padding(
+                      padding: const EdgeInsets.all(AppTokens.spacingLg),
+                      child: Text(
+                        l10n.noModelMatches,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: ext.textSecondary,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -186,9 +263,14 @@ class _ModelPickerSheetBodyState extends State<_ModelPickerSheetBody> {
                 AppTokens.spacingLg,
               ),
               child: ElevatedButton(
-                onPressed: () {
-                  widget.onSelected(_selectedId, _paramsForSelectedModel());
-                  Navigator.of(context).pop();
+                onPressed: () async {
+                  await widget.onSelected(
+                    _selectedId,
+                    _paramsForSelectedModel(),
+                  );
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
                 },
                 child: Text(l10n.apply),
               ),
@@ -334,7 +416,18 @@ class _ModelParameterControls extends StatelessWidget {
               children: [
                 for (final value in parameter.values)
                   ChoiceChip(
-                    label: Text(value.displayName ?? value.value),
+                    label: Semantics(
+                      label: modelParameterOptionAccessibilityLabel(
+                        value.value,
+                        displayName: value.displayName,
+                        parameterDisplayName: parameter.displayName,
+                      ),
+                      excludeSemantics: true,
+                      child: ModelParameterOptionChipLabel(
+                        value: value.value,
+                        displayName: value.displayName,
+                      ),
+                    ),
                     selected: selectedValues[parameter.id] == value.value,
                     onSelected: (_) => onChanged(parameter.id, value.value),
                   ),

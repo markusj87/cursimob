@@ -566,6 +566,18 @@ abstract class AppLocalizations {
   /// **'Model'**
   String get modelPicker;
 
+  /// No description provided for @searchModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Search models'**
+  String get searchModels;
+
+  /// No description provided for @noModelMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No models match your search'**
+  String get noModelMatches;
+
   /// No description provided for @modelAuto.
   ///
   /// In en, this message translates to:

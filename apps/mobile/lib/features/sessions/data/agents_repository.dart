@@ -68,4 +68,32 @@ class AgentsRepository {
       return err(e);
     }
   }
+
+  Future<Result<Agent>> updateAgent(
+    String id, {
+    String? defaultModel,
+    List<ModelParameterValue>? defaultParams,
+    String? defaultMode,
+    String? title,
+  }) async {
+    try {
+      final agent = await _client.patchJson(
+        '/agents/$id',
+        data: {
+          if (title != null) 'title': title,
+          if (defaultModel != null) 'defaultModel': defaultModel,
+          if (defaultParams != null)
+            'defaultParams': defaultParams
+                .where((param) => param.id != null)
+                .map((param) => {'id': param.id, 'value': param.value})
+                .toList(),
+          if (defaultMode != null) 'defaultMode': defaultMode,
+        },
+        parser: Agent.fromJson,
+      );
+      return ok(agent);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
 }

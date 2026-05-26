@@ -252,6 +252,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get modelPicker => 'Modell';
 
   @override
+  String get searchModels => 'Sök modeller';
+
+  @override
+  String get noModelMatches => 'Inga modeller matchar sökningen';
+
+  @override
   String get modelAuto => 'Auto';
 
   @override

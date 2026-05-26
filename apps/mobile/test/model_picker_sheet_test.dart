@@ -26,7 +26,7 @@ void main() {
           models: models,
           selectedId: 'model-1',
           selectedParams: const [],
-          onSelected: (_, __) {},
+          onSelected: (_, __) async {},
         ),
       ),
     );
@@ -86,7 +86,7 @@ void main() {
           ],
           selectedId: null,
           selectedParams: const [],
-          onSelected: (modelId, params) {
+          onSelected: (modelId, params) async {
             selectedModel = modelId;
             selectedParams = params;
           },
@@ -108,6 +108,124 @@ void main() {
       const ModelParameterValue(id: 'reasoning_effort', value: 'extra_high'),
       const ModelParameterValue(id: 'context', value: '1m'),
     ]);
+  });
+
+  testWidgets('model picker filters models by search query', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      _Harness(
+        onPressed: (context) => showModelPickerSheet(
+          context,
+          models: const [
+            ModelItem(id: 'gpt-5.5', displayName: 'GPT-5.5'),
+            ModelItem(id: 'composer-2.5', displayName: 'Composer 2.5'),
+          ],
+          selectedId: null,
+          selectedParams: const [],
+          onSelected: (_, __) async {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'composer');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Composer 2.5'), findsOneWidget);
+    expect(find.text('GPT-5.5'), findsNothing);
+  });
+
+  testWidgets('model picker shows False with capital F', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      _Harness(
+        onPressed: (context) => showModelPickerSheet(
+          context,
+          models: const [
+            ModelItem(
+              id: 'composer-2.5',
+              displayName: 'Composer 2.5',
+              parameters: [
+                ModelParameterDefinition(
+                  id: 'fast',
+                  displayName: 'Fast',
+                  values: [
+                    ModelParameterValue(value: 'false', displayName: 'false'),
+                    ModelParameterValue(value: 'true', displayName: 'Fast'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          selectedId: 'composer-2.5',
+          selectedParams: const [
+            ModelParameterValue(id: 'fast', value: 'false'),
+          ],
+          onSelected: (_, __) async {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('False'), findsOneWidget);
+    expect(find.text('false'), findsNothing);
+  });
+
+  testWidgets('model picker renders thinking icon token as icon', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      _Harness(
+        onPressed: (context) => showModelPickerSheet(
+          context,
+          models: const [
+            ModelItem(
+              id: 'claude-sonnet-4.6',
+              displayName: 'Sonnet 4.6',
+              parameters: [
+                ModelParameterDefinition(
+                  id: 'thinking',
+                  displayName: 'Thinking',
+                  values: [
+                    ModelParameterValue(value: 'false', displayName: 'false'),
+                    ModelParameterValue(
+                      value: 'true',
+                      displayName: ':icon-brain:',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          selectedId: 'claude-sonnet-4.6',
+          selectedParams: const [
+            ModelParameterValue(id: 'thinking', value: 'false'),
+          ],
+          onSelected: (_, __) async {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(':icon-brain:'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(ChoiceChip),
+        matching: find.byIcon(Icons.psychology_outlined),
+      ),
+      findsOneWidget,
+    );
   });
 }
 

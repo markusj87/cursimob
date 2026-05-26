@@ -2,6 +2,7 @@ import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/features/chat/domain/chat_tool_call.dart';
+import 'package:cursimob/features/chat/presentation/chat_animations.dart';
 import 'package:cursimob/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -13,6 +14,7 @@ class ChatActivityPanel extends StatelessWidget {
     required this.thinkingDurationMs,
     required this.toolCalls,
     this.expanded = true,
+    this.animateIn = false,
   });
 
   final String thinkingText;
@@ -20,6 +22,10 @@ class ChatActivityPanel extends StatelessWidget {
   final int? thinkingDurationMs;
   final List<ChatToolCall> toolCalls;
   final bool expanded;
+  final bool animateIn;
+
+  bool get _isActive =>
+      !thinkingCompleted || toolCalls.any((tool) => tool.isRunning);
 
   @override
   Widget build(BuildContext context) {
@@ -32,69 +38,100 @@ class ChatActivityPanel extends StatelessWidget {
     final ext = AppThemeExtension.of(context);
     final completedTools = toolCalls.where((tool) => tool.isCompleted).length;
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: AppTokens.spacingMd),
-      decoration: BoxDecoration(
-        color: ext.surfaceHigh,
-        border: Border.all(color: ext.border),
-        borderRadius: BorderRadius.circular(AppTokens.radiusMd),
-      ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: expanded,
-          tilePadding: const EdgeInsets.symmetric(
-            horizontal: AppTokens.spacingMd,
-            vertical: AppTokens.spacingXs,
+    final panel = ChatWorkingGlow(
+      active: _isActive && expanded,
+      borderColor: ext.border,
+      glowColor: theme.colorScheme.primary,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: AppTokens.spacingMd),
+          decoration: BoxDecoration(
+            color: ext.surfaceHigh,
+            border: Border.all(
+              color: _isActive && expanded
+                  ? theme.colorScheme.primary.withValues(alpha: 0.35)
+                  : ext.border,
+            ),
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
-          childrenPadding: const EdgeInsets.fromLTRB(
-            AppTokens.spacingMd,
-            0,
-            AppTokens.spacingMd,
-            AppTokens.spacingMd,
-          ),
-          leading: Icon(
-            Icons.auto_awesome_outlined,
-            size: 18,
-            color: theme.colorScheme.primary,
-          ),
-          title: Text(_headerLabel(l10n), style: theme.textTheme.labelLarge),
-          subtitle: toolCalls.isNotEmpty
-              ? Text(
-                  l10n.chatActivitySteps(completedTools, toolCalls.length),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: ext.textSecondary,
-                  ),
-                )
-              : null,
-          children: [
-            if (thinkingText.isNotEmpty) ...[
-              Align(
-                alignment: Alignment.centerLeft,
+          child: Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              initiallyExpanded: expanded,
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.spacingMd,
+                vertical: AppTokens.spacingXs,
+              ),
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppTokens.spacingMd,
+                0,
+                AppTokens.spacingMd,
+                AppTokens.spacingMd,
+              ),
+              leading: ChatPulseIcon(
+                icon: Icons.auto_awesome_outlined,
+                color: theme.colorScheme.primary,
+                active: _isActive && expanded,
+              ),
+              title: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 150),
                 child: Text(
-                  l10n.chatThinking,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: ext.textSecondary,
+                  _headerLabel(l10n),
+                  key: ValueKey(_headerLabel(l10n)),
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              subtitle: toolCalls.isNotEmpty
+                  ? Text(
+                      l10n.chatActivitySteps(completedTools, toolCalls.length),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: ext.textSecondary,
+                      ),
+                    )
+                  : null,
+              children: [
+                if (thinkingText.isNotEmpty) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.chatThinking,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: ext.textSecondary,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: AppTokens.spacingXs),
-              Text(
-                thinkingText.trim(),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: ext.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              if (toolCalls.isNotEmpty)
-                const SizedBox(height: AppTokens.spacingMd),
-            ],
-            for (final tool in toolCalls) _ToolRow(tool: tool),
-          ],
+                  const SizedBox(height: AppTokens.spacingXs),
+                  Text(
+                    thinkingText.trim(),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: ext.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (toolCalls.isNotEmpty)
+                    const SizedBox(height: AppTokens.spacingMd),
+                ],
+                for (final tool in toolCalls)
+                  ChatFadeSlideIn(
+                    key: ValueKey(tool.id),
+                    enabled: animateIn,
+                    child: _ToolRow(tool: tool),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
+
+    if (!animateIn) {
+      return panel;
+    }
+    return ChatFadeSlideIn(child: panel);
   }
 
   String _headerLabel(AppLocalizations l10n) {
