@@ -61,6 +61,8 @@ class ChatActivityPanel extends StatelessWidget {
           child: Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
+              backgroundColor: Colors.transparent,
+              collapsedBackgroundColor: Colors.transparent,
               initiallyExpanded: expanded,
               tilePadding: const EdgeInsets.symmetric(
                 horizontal: AppTokens.spacingMd,
