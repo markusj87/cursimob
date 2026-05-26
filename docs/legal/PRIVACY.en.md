@@ -45,6 +45,7 @@ We **never** return your full API key to the client after it is saved.
 
 ### Technical and security data
 - Hashed refresh tokens
+- Hashed password-reset tokens (single-use, time-limited)
 - IP address and user agent on login, refresh, and sensitive actions (audit log)
 - Application logs with structured redaction (no raw keys)
 
@@ -109,7 +110,7 @@ If infrastructure is located outside your country (including outside the EEA), w
 | Data | Retention |
 |------|-----------|
 | Account data | Until you delete your account |
-| Encrypted Cursor key | Until you delete your account or rotate/remove the key |
+| Encrypted Cursor key | Until you delete your account or remove the key in Settings |
 | Run events & messages | Default **90 days**, then deleted or anonymized (configurable on deployment) |
 | Audit log | Limited retention for security investigations (typically up to **12 months**) |
 | Backups | May persist up to backup rotation window after deletion |

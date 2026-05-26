@@ -53,4 +53,13 @@ class KeysRepository {
       return err(e);
     }
   }
+
+  Future<Result<void>> deleteKey() async {
+    try {
+      await _client.deleteEmpty('/me/cursor-key');
+      return ok(null);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
 }

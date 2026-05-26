@@ -1,4 +1,6 @@
 import 'package:cursimob/app/localization.dart';
+import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/core/result/error_display.dart';
 import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/app_card.dart';
@@ -6,6 +8,7 @@ import 'package:cursimob/design/widgets/section_header.dart';
 import 'package:cursimob/design/widgets/settings_tile.dart';
 import 'package:cursimob/features/usage/data/usage_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 class UsageDashboardBody extends StatelessWidget {
@@ -148,9 +151,110 @@ class UsageDashboardBody extends StatelessWidget {
               : Text(l10n.save),
         ),
         const SizedBox(height: AppTokens.spacingXxl),
+        UsageRecentRunsSection(
+          key: ValueKey('${dashboard.runCount}-${dashboard.recentRunsTotal}'),
+          initialRuns: dashboard.recentRuns,
+          pageSize: dashboard.recentRunsPageSize,
+          hasMore: dashboard.recentRunsHasMore,
+          totalRuns: dashboard.recentRunsTotal,
+        ),
+      ],
+    );
+  }
+}
+
+class UsageRecentRunsSection extends ConsumerStatefulWidget {
+  const UsageRecentRunsSection({
+    super.key,
+    required this.initialRuns,
+    required this.pageSize,
+    required this.hasMore,
+    required this.totalRuns,
+  });
+
+  final List<UsageRunSummary> initialRuns;
+  final int pageSize;
+  final bool hasMore;
+  final int totalRuns;
+
+  @override
+  ConsumerState<UsageRecentRunsSection> createState() =>
+      _UsageRecentRunsSectionState();
+}
+
+class _UsageRecentRunsSectionState extends ConsumerState<UsageRecentRunsSection> {
+  late List<UsageRunSummary> _runs;
+  late int _nextPage;
+  late bool _hasMore;
+  bool _loadingMore = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetFromWidget();
+  }
+
+  @override
+  void didUpdateWidget(covariant UsageRecentRunsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.totalRuns != widget.totalRuns ||
+        oldWidget.initialRuns != widget.initialRuns) {
+      _resetFromWidget();
+    }
+  }
+
+  void _resetFromWidget() {
+    _runs = List<UsageRunSummary>.from(widget.initialRuns);
+    _nextPage = 1;
+    _hasMore = widget.hasMore;
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    final result = await ref.read(usageRepositoryProvider).getMyUsage(
+          runsPage: _nextPage,
+          runsPageSize: widget.pageSize,
+        );
+    if (!mounted) return;
+    setState(() => _loadingMore = false);
+    if (result.isErr) {
+      final error = result.errorOrNull;
+      if (error != null) {
+        showAppErrorSnackBar(context, error);
+      }
+      return;
+    }
+    final page = result.valueOrNull;
+    if (page == null) return;
+    setState(() {
+      _runs = [..._runs, ...page.recentRuns];
+      _nextPage += 1;
+      _hasMore = page.recentRunsHasMore;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final ext = AppThemeExtension.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         SectionHeader(title: l10n.usageRecentRuns),
+        if (widget.totalRuns > 0) ...[
+          const SizedBox(height: AppTokens.spacingSm),
+          Text(
+            l10n.usageRecentRunsCount(widget.totalRuns),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: ext.textSecondary,
+            ),
+          ),
+        ],
         const SizedBox(height: AppTokens.spacingMd),
-        if (dashboard.recentRuns.isEmpty)
+        if (_runs.isEmpty)
           AppCard(
             padding: const EdgeInsets.all(AppTokens.spacingLg),
             child: Text(
@@ -160,13 +264,25 @@ class UsageDashboardBody extends StatelessWidget {
               ),
             ),
           )
-        else
-          ...dashboard.recentRuns.map(
+        else ...[
+          ..._runs.map(
             (run) => Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.spacingMd),
               child: UsageRecentRunCard(run: run),
             ),
           ),
+          if (_hasMore)
+            OutlinedButton(
+              onPressed: _loadingMore ? null : _loadMore,
+              child: _loadingMore
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.usageLoadMoreRuns),
+            ),
+        ],
       ],
     );
   }

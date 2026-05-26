@@ -81,6 +81,10 @@ class UsageDashboard {
     this.periodEnd,
     this.totalCostUsd,
     this.budget,
+    this.recentRunsPage = 0,
+    this.recentRunsPageSize = 10,
+    this.recentRunsTotal = 0,
+    this.recentRunsHasMore = false,
   });
 
   factory UsageDashboard.fromJson(Map<String, dynamic> json) {
@@ -104,6 +108,10 @@ class UsageDashboard {
       recentRuns: (json['recentRuns'] as List<dynamic>? ?? const [])
           .map((item) => UsageRunSummary.fromJson(item as Map<String, dynamic>))
           .toList(),
+      recentRunsPage: json['recentRunsPage'] as int? ?? 0,
+      recentRunsPageSize: json['recentRunsPageSize'] as int? ?? 10,
+      recentRunsTotal: json['recentRunsTotal'] as int? ?? json['runCount'] as int? ?? 0,
+      recentRunsHasMore: json['recentRunsHasMore'] as bool? ?? false,
     );
   }
 
@@ -117,6 +125,10 @@ class UsageDashboard {
   final int runCount;
   final UsageBudgetStatus? budget;
   final List<UsageRunSummary> recentRuns;
+  final int recentRunsPage;
+  final int recentRunsPageSize;
+  final int recentRunsTotal;
+  final bool recentRunsHasMore;
 }
 
 class Budget {
@@ -150,10 +162,17 @@ class UsageRepository {
 
   final DioClient _client;
 
-  Future<Result<UsageDashboard>> getMyUsage() async {
+  Future<Result<UsageDashboard>> getMyUsage({
+    int runsPage = 0,
+    int runsPageSize = 10,
+  }) async {
     try {
       final usage = await _client.getJson(
         '/me/usage',
+        query: {
+          'runsPage': runsPage,
+          'runsPageSize': runsPageSize,
+        },
         parser: UsageDashboard.fromJson,
       );
       return ok(usage);

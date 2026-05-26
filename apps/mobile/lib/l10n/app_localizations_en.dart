@@ -53,6 +53,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get cursorKeyDelete => 'Remove API key';
+
+  @override
+  String get cursorKeyDeleteConfirmTitle => 'Remove API key?';
+
+  @override
+  String get cursorKeyDeleteConfirmBody =>
+      'Your encrypted key will be deleted from the server. You can add a new one anytime.';
+
+  @override
+  String get cursorKeyDeleteConfirmAction => 'Remove';
+
+  @override
+  String get cursorKeyDeleteSuccess => 'API key removed';
+
+  @override
+  String get cursorKeyDeleteFailed => 'Could not remove API key';
+
+  @override
   String get save => 'Save';
 
   @override
@@ -409,6 +428,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usageRecentRuns => 'Recent runs';
+
+  @override
+  String usageRecentRunsCount(int count) {
+    return '$count runs in this period';
+  }
+
+  @override
+  String get usageLoadMoreRuns => 'Load more runs';
 
   @override
   String get usageNoRuns => 'No runs in this period yet.';

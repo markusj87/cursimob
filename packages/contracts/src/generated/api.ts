@@ -142,7 +142,7 @@ export interface paths {
         get: operations["getCursorKey"];
         put: operations["putCursorKey"];
         post?: never;
-        delete?: never;
+        delete: operations["deleteCursorKey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1020,6 +1020,25 @@ export interface operations {
                     "application/json": components["schemas"]["CursorKeyStatus"];
                 };
             };
+        };
+    };
+    deleteCursorKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ErrorResponse"];
         };
     };
     listModels: {

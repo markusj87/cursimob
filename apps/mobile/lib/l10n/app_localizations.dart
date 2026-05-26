@@ -188,6 +188,42 @@ abstract class AppLocalizations {
   /// **'Key ending in {suffix}'**
   String cursorKeyMasked(String suffix);
 
+  /// No description provided for @cursorKeyDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove API key'**
+  String get cursorKeyDelete;
+
+  /// No description provided for @cursorKeyDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove API key?'**
+  String get cursorKeyDeleteConfirmTitle;
+
+  /// No description provided for @cursorKeyDeleteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your encrypted key will be deleted from the server. You can add a new one anytime.'**
+  String get cursorKeyDeleteConfirmBody;
+
+  /// No description provided for @cursorKeyDeleteConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get cursorKeyDeleteConfirmAction;
+
+  /// No description provided for @cursorKeyDeleteSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'API key removed'**
+  String get cursorKeyDeleteSuccess;
+
+  /// No description provided for @cursorKeyDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove API key'**
+  String get cursorKeyDeleteFailed;
+
   /// No description provided for @save.
   ///
   /// In en, this message translates to:
@@ -847,6 +883,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recent runs'**
   String get usageRecentRuns;
+
+  /// No description provided for @usageRecentRunsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} runs in this period'**
+  String usageRecentRunsCount(int count);
+
+  /// No description provided for @usageLoadMoreRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more runs'**
+  String get usageLoadMoreRuns;
 
   /// No description provided for @usageNoRuns.
   ///

@@ -1,14 +1,17 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import type { RunEvent } from "@cursimob/contracts";
+import { normalizeUsageRecord, usageTokensFromRunEvent } from "@cursimob/shared";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
-import { agents, budgets, runs } from "../../db/schema.js";
+import { agents, budgets, runEvents, runs } from "../../db/schema.js";
 import { budgetSchema } from "../auth/schema.js";
 
 const USAGE_PERIOD_DAYS = 30;
-const RECENT_RUNS_LIMIT = 10;
+const DEFAULT_RECENT_RUNS_PAGE_SIZE = 10;
+const MAX_RECENT_RUNS_PAGE_SIZE = 50;
 
 /** Usage aggregates and soft budget configuration. */
 export async function registerUsageRoutes(
@@ -24,7 +27,19 @@ export async function registerUsageRoutes(
       if (!request.userId) {
         return;
       }
-      return buildUsageDashboard(deps, request.userId);
+      const query = request.query as {
+        runsPage?: string;
+        runsPageSize?: string;
+      };
+      const runsPage = parseNonNegativeInt(query.runsPage, 0);
+      const runsPageSize = Math.min(
+        MAX_RECENT_RUNS_PAGE_SIZE,
+        Math.max(1, parsePositiveInt(query.runsPageSize, DEFAULT_RECENT_RUNS_PAGE_SIZE)),
+      );
+      return buildUsageDashboard(deps, request.userId, {
+        runsPage,
+        runsPageSize,
+      });
     },
   );
 
@@ -46,7 +61,11 @@ export async function registerUsageRoutes(
           retryable: false,
         });
       }
-      return buildUsageDashboard(deps, request.userId, id);
+      return buildUsageDashboard(deps, request.userId, {
+        agentId: id,
+        runsPage: 0,
+        runsPageSize: DEFAULT_RECENT_RUNS_PAGE_SIZE,
+      });
     },
   );
 
@@ -136,8 +155,15 @@ export async function registerUsageRoutes(
 async function buildUsageDashboard(
   deps: AppDeps,
   userId: string,
-  agentId?: string,
+  options: {
+    agentId?: string;
+    runsPage?: number;
+    runsPageSize?: number;
+  } = {},
 ) {
+  const runsPage = options.runsPage ?? 0;
+  const runsPageSize = options.runsPageSize ?? DEFAULT_RECENT_RUNS_PAGE_SIZE;
+  const agentId = options.agentId;
   const periodEnd = new Date();
   const periodStart = new Date();
   periodStart.setDate(periodStart.getDate() - USAGE_PERIOD_DAYS);
@@ -155,16 +181,18 @@ async function buildUsageDashboard(
     orderBy: [desc(runs.createdAt)],
   });
 
+  const usageByRunId = await resolveRunUsageMap(deps.db, rows);
+
   let totalIn = 0;
   let totalOut = 0;
   let totalCostUsd = 0;
   let hasCost = false;
 
   for (const row of rows) {
-    const usage = row.usage as Record<string, number> | null;
+    const usage = usageByRunId.get(row.id);
     if (usage) {
-      totalIn += usage["inputTokens"] ?? usage["tokensIn"] ?? 0;
-      totalOut += usage["outputTokens"] ?? usage["tokensOut"] ?? 0;
+      totalIn += usage.inputTokens;
+      totalOut += usage.outputTokens;
     }
     if (row.costUsd != null) {
       hasCost = true;
@@ -181,13 +209,15 @@ async function buildUsageDashboard(
   });
 
   const budgetTokensUsed = budgetRow
-    ? sumTokensForBudgetWindow(rows, budgetRow.period)
+    ? sumTokensForBudgetWindow(rows, budgetRow.period, usageByRunId)
     : 0;
 
-  const recentRuns = rows.slice(0, RECENT_RUNS_LIMIT).map((row) => {
-    const usage = row.usage as Record<string, number> | null;
-    const tokensIn = usage?.["inputTokens"] ?? usage?.["tokensIn"] ?? 0;
-    const tokensOut = usage?.["outputTokens"] ?? usage?.["tokensOut"] ?? 0;
+  const offset = runsPage * runsPageSize;
+  const pageRows = rows.slice(offset, offset + runsPageSize);
+  const recentRuns = pageRows.map((row) => {
+    const usage = usageByRunId.get(row.id);
+    const tokensIn = usage?.inputTokens ?? 0;
+    const tokensOut = usage?.outputTokens ?? 0;
     return {
       id: row.id,
       createdAt: row.createdAt.toISOString(),
@@ -209,6 +239,10 @@ async function buildUsageDashboard(
     totalTokens: totalIn + totalOut,
     totalCostUsd: hasCost ? roundUsd(totalCostUsd) : null,
     runCount: rows.length,
+    recentRunsPage: runsPage,
+    recentRunsPageSize: runsPageSize,
+    recentRunsTotal: rows.length,
+    recentRunsHasMore: offset + pageRows.length < rows.length,
     budget: budgetRow
       ? {
           ...formatBudget(budgetRow),
@@ -223,13 +257,65 @@ async function buildUsageDashboard(
   };
 }
 
+async function resolveRunUsageMap(
+  db: AppDeps["db"],
+  rows: Array<{ id: string; usage: unknown }>,
+): Promise<Map<string, { inputTokens: number; outputTokens: number }>> {
+  const map = new Map<string, { inputTokens: number; outputTokens: number }>();
+  const missingIds: string[] = [];
+
+  for (const row of rows) {
+    const normalized = normalizeUsageRecord(row.usage);
+    if (normalized) {
+      map.set(row.id, normalized);
+      continue;
+    }
+    missingIds.push(row.id);
+  }
+
+  if (missingIds.length === 0) {
+    return map;
+  }
+
+  const events = await db.query.runEvents.findMany({
+    where: and(
+      inArray(runEvents.runId, missingIds),
+      eq(runEvents.type, "usage"),
+    ),
+    orderBy: [desc(runEvents.seq)],
+  });
+
+  for (const event of events) {
+    if (map.has(event.runId)) {
+      continue;
+    }
+    const normalized = usageTokensFromRunEvent(event.payload as RunEvent);
+    if (normalized) {
+      map.set(event.runId, normalized);
+    }
+  }
+
+  return map;
+}
+
+function parseNonNegativeInt(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+function parsePositiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
 function sumTokensForBudgetWindow(
   rows: Array<{
-    usage: unknown;
+    id: string;
     finishedAt: Date | null;
     createdAt: Date;
   }>,
   period: string,
+  usageByRunId: Map<string, { inputTokens: number; outputTokens: number }>,
 ): number {
   const cutoff = new Date();
   if (period === "daily") {
@@ -244,13 +330,11 @@ function sumTokensForBudgetWindow(
     if (anchor < cutoff) {
       continue;
     }
-    const usage = row.usage as Record<string, number> | null;
+    const usage = usageByRunId.get(row.id);
     if (!usage) {
       continue;
     }
-    total +=
-      (usage["inputTokens"] ?? usage["tokensIn"] ?? 0) +
-      (usage["outputTokens"] ?? usage["tokensOut"] ?? 0);
+    total += usage.inputTokens + usage.outputTokens;
   }
   return total;
 }

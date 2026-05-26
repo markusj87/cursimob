@@ -1,4 +1,5 @@
 import type { RunEvent } from "@cursimob/contracts";
+import { normalizeUsageRecord } from "./usage.js";
 
 /** Maps SDK status strings to client wire states. */
 export function mapSdkStatus(
@@ -231,17 +232,17 @@ export function mapInteractionUpdate(
   }
 
   if (type === "turn-ended") {
-    const usage = update["usage"] as Record<string, number> | undefined;
+    const usage = normalizeUsageRecord(update["usage"]);
     if (!usage) {
       return [];
     }
     return [
       {
         type: "usage",
-        tokensIn: usage["inputTokens"],
-        tokensOut: usage["outputTokens"],
-        cacheReadTokens: usage["cacheReadTokens"],
-        cacheWriteTokens: usage["cacheWriteTokens"],
+        tokensIn: usage.inputTokens,
+        tokensOut: usage.outputTokens,
+        cacheReadTokens: usage.cacheReadTokens,
+        cacheWriteTokens: usage.cacheWriteTokens,
       },
     ];
   }

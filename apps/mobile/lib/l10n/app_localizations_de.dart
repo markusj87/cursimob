@@ -53,6 +53,26 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get cursorKeyDelete => 'API-Schlüssel entfernen';
+
+  @override
+  String get cursorKeyDeleteConfirmTitle => 'API-Schlüssel entfernen?';
+
+  @override
+  String get cursorKeyDeleteConfirmBody =>
+      'Dein verschlüsselter Schlüssel wird vom Server gelöscht. Du kannst jederzeit einen neuen hinzufügen.';
+
+  @override
+  String get cursorKeyDeleteConfirmAction => 'Entfernen';
+
+  @override
+  String get cursorKeyDeleteSuccess => 'API-Schlüssel entfernt';
+
+  @override
+  String get cursorKeyDeleteFailed =>
+      'API-Schlüssel konnte nicht entfernt werden';
+
+  @override
   String get save => 'Speichern';
 
   @override
@@ -410,6 +430,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get usageRecentRuns => 'Letzte Läufe';
+
+  @override
+  String usageRecentRunsCount(int count) {
+    return '$count Läufe in diesem Zeitraum';
+  }
+
+  @override
+  String get usageLoadMoreRuns => 'Weitere Läufe laden';
 
   @override
   String get usageNoRuns => 'In diesem Zeitraum noch keine Läufe.';

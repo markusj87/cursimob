@@ -8,6 +8,8 @@ import {
   buildTerminalEvents,
   mapInteractionUpdate,
   mapSdkMessage,
+  normalizeUsageRecord,
+  usageTokensFromRunEvent,
   type PersistContext,
 } from "@cursimob/shared";
 import type { Database } from "@cursimob/db";
@@ -298,12 +300,15 @@ export class CursorService {
           ctx,
         )) {
           if (event.type === "usage") {
-            capturedUsage = {
-              inputTokens: event.tokensIn ?? 0,
-              outputTokens: event.tokensOut ?? 0,
-              cacheReadTokens: event.cacheReadTokens ?? 0,
-              cacheWriteTokens: event.cacheWriteTokens ?? 0,
-            };
+            const normalized = usageTokensFromRunEvent(event);
+            if (normalized) {
+              capturedUsage = {
+                inputTokens: normalized.inputTokens,
+                outputTokens: normalized.outputTokens,
+                cacheReadTokens: normalized.cacheReadTokens ?? 0,
+                cacheWriteTokens: normalized.cacheWriteTokens ?? 0,
+              };
+            }
           }
           await input.onEvent(event);
         }
@@ -374,6 +379,18 @@ export class CursorService {
     }
 
     const result = await run.wait();
+    const resultRecord = result as unknown as Record<string, unknown>;
+    const waitUsage = normalizeUsageRecord(
+      resultRecord["usage"] ?? resultRecord["tokenUsage"],
+    );
+    if (waitUsage) {
+      capturedUsage = {
+        inputTokens: waitUsage.inputTokens,
+        outputTokens: waitUsage.outputTokens,
+        cacheReadTokens: waitUsage.cacheReadTokens ?? 0,
+        cacheWriteTokens: waitUsage.cacheWriteTokens ?? 0,
+      };
+    }
 
     for (const event of buildTerminalEvents({
       mode: input.mode,

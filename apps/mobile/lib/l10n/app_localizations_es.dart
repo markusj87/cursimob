@@ -53,6 +53,25 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get cursorKeyDelete => 'Eliminar clave API';
+
+  @override
+  String get cursorKeyDeleteConfirmTitle => '¿Eliminar clave API?';
+
+  @override
+  String get cursorKeyDeleteConfirmBody =>
+      'Tu clave cifrada se eliminará del servidor. Puedes añadir una nueva en cualquier momento.';
+
+  @override
+  String get cursorKeyDeleteConfirmAction => 'Eliminar';
+
+  @override
+  String get cursorKeyDeleteSuccess => 'Clave API eliminada';
+
+  @override
+  String get cursorKeyDeleteFailed => 'No se pudo eliminar la clave API';
+
+  @override
   String get save => 'Guardar';
 
   @override
@@ -410,6 +429,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get usageRecentRuns => 'Ejecuciones recientes';
+
+  @override
+  String usageRecentRunsCount(int count) {
+    return '$count ejecuciones en este periodo';
+  }
+
+  @override
+  String get usageLoadMoreRuns => 'Cargar más ejecuciones';
 
   @override
   String get usageNoRuns => 'Aún no hay ejecuciones en este periodo.';

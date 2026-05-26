@@ -209,6 +209,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CursorKeyStatus"
+    delete:
+      operationId: deleteCursorKey
+      tags: [keys]
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /me/models:
     get:
       operationId: listModels

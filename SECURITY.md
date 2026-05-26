@@ -34,8 +34,9 @@ We aim to acknowledge reports within 72 hours.
 - argon2id passwords; rotating refresh tokens with reuse detection
 - Object-level authorization on every endpoint and WebSocket stream
 - Structured log redaction (pino + client filter); keys never in URLs or responses
-- Rate limits on login and key validation
-- Append-only audit log for sensitive actions
+- Rate limits on login, password reset, and key validation
+- Password reset tokens stored hashed; forgot-password responses do not reveal account existence
+- Append-only audit log for sensitive actions (login, key save/delete, password reset, budget changes, deletion)
 - CI: CodeQL, gitleaks, dependency audit
 
 ## Data retention

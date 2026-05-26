@@ -6,7 +6,7 @@ import { CursorService } from "@cursimob/cursor";
 import type { Database } from "@cursimob/db";
 import { agents, messages, runEvents, runs } from "@cursimob/db";
 import type { CryptoService, StartRunJob } from "@cursimob/shared";
-import { ok } from "@cursimob/shared";
+import { ok, usageTokensFromRunEvent } from "@cursimob/shared";
 import { uuidv7 } from "uuidv7";
 import { mapSdkTerminalStatus } from "./status-utils.js";
 import { allocateRunEventSeq } from "./run-event-seq.js";
@@ -148,6 +148,26 @@ export async function processRunJob(
         `run:${job.runId}`,
         JSON.stringify(runEventEnvelopeSchema.parse({ seq, event })),
       );
+      if (event.type === "usage") {
+        const normalized = usageTokensFromRunEvent(event);
+        if (normalized) {
+          await db
+            .update(runs)
+            .set({
+              usage: {
+                inputTokens: normalized.inputTokens,
+                outputTokens: normalized.outputTokens,
+                ...(normalized.cacheReadTokens != null
+                  ? { cacheReadTokens: normalized.cacheReadTokens }
+                  : {}),
+                ...(normalized.cacheWriteTokens != null
+                  ? { cacheWriteTokens: normalized.cacheWriteTokens }
+                  : {}),
+              },
+            })
+            .where(eq(runs.id, job.runId));
+        }
+      }
     };
 
     await db

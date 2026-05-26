@@ -19,6 +19,12 @@
   "@cursorKeyMasked": {
     "placeholders": { "suffix": { "type": "String" } }
   },
+  "cursorKeyDelete": "Remove API key",
+  "cursorKeyDeleteConfirmTitle": "Remove API key?",
+  "cursorKeyDeleteConfirmBody": "Your encrypted key will be deleted from the server. You can add a new one anytime.",
+  "cursorKeyDeleteConfirmAction": "Remove",
+  "cursorKeyDeleteSuccess": "API key removed",
+  "cursorKeyDeleteFailed": "Could not remove API key",
   "save": "Save",
   "apply": "Apply",
   "cancel": "Cancel",
@@ -173,6 +179,11 @@
   },
   "usageBudgetUnset": "Set a daily token ceiling to track usage in this app.",
   "usageRecentRuns": "Recent runs",
+  "usageRecentRunsCount": "{count} runs in this period",
+  "@usageRecentRunsCount": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "usageLoadMoreRuns": "Load more runs",
   "usageNoRuns": "No runs in this period yet.",
   "usageRunTokens": "{input} in · {output} out",
   "@usageRunTokens": {

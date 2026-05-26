@@ -76,6 +76,52 @@ class _CursorKeyScreenState extends ConsumerState<CursorKeyScreen> {
     setState(() => _error = result.errorOrNull?.message);
   }
 
+  Future<void> _confirmDelete() async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.cursorKeyDeleteConfirmTitle),
+        content: Text(l10n.cursorKeyDeleteConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.cursorKeyDeleteConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _deleteKey();
+  }
+
+  Future<void> _deleteKey() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await ref.read(keysRepositoryProvider).deleteKey();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (result.isOk) {
+        _maskedSuffix = null;
+        _keyController.clear();
+      } else {
+        _error = result.errorOrNull?.message ?? context.l10n.cursorKeyDeleteFailed;
+      }
+    });
+    if (result.isOk && !widget.embedded) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.cursorKeyDeleteSuccess)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -185,6 +231,17 @@ class _CursorKeyScreenState extends ConsumerState<CursorKeyScreen> {
                 )
               : Text(l10n.save),
         ),
+        if (_maskedSuffix != null) ...[
+          const SizedBox(height: AppTokens.spacingMd),
+          OutlinedButton(
+            onPressed: _loading ? null : _confirmDelete,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.5)),
+            ),
+            child: Text(l10n.cursorKeyDelete),
+          ),
+        ],
       ],
     );
 

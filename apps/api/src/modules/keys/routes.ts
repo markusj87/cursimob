@@ -59,4 +59,23 @@ export async function registerKeysRoutes(
       };
     },
   );
+
+  r.delete(
+    "/v1/me/cursor-key",
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return reply.status(401).send();
+      }
+      await service.deleteKey({
+        userId: request.userId,
+        ip: request.ip,
+        userAgent: request.headers["user-agent"],
+      });
+      return reply.status(204).send();
+    },
+  );
 }

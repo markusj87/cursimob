@@ -22,8 +22,16 @@ Thank you for contributing. This project targets production-grade quality: small
 just lint
 just typecheck
 just test
+pnpm --filter @cursimob/worker test:coverage
 cd apps/mobile && flutter analyze && flutter test
 ```
+
+Integration tests cover (when `INTEGRATION_TEST=1`):
+
+- Concurrent run creation (`409` when agent is busy)
+- Refresh token rotation races
+- Password reset flow (forgot → reset → login)
+- DB-backed auth and protected routes
 
 ## Integration tests (API)
 

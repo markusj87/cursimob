@@ -53,6 +53,25 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get cursorKeyDelete => 'Ta bort API-nyckel';
+
+  @override
+  String get cursorKeyDeleteConfirmTitle => 'Ta bort API-nyckel?';
+
+  @override
+  String get cursorKeyDeleteConfirmBody =>
+      'Din krypterade nyckel raderas från servern. Du kan lägga till en ny när som helst.';
+
+  @override
+  String get cursorKeyDeleteConfirmAction => 'Ta bort';
+
+  @override
+  String get cursorKeyDeleteSuccess => 'API-nyckel borttagen';
+
+  @override
+  String get cursorKeyDeleteFailed => 'Kunde inte ta bort API-nyckeln';
+
+  @override
   String get save => 'Spara';
 
   @override
@@ -408,6 +427,14 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get usageRecentRuns => 'Senaste körningar';
+
+  @override
+  String usageRecentRunsCount(int count) {
+    return '$count körningar under perioden';
+  }
+
+  @override
+  String get usageLoadMoreRuns => 'Visa fler körningar';
 
   @override
   String get usageNoRuns => 'Inga körningar i den här perioden ännu.';

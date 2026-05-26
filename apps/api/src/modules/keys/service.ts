@@ -76,4 +76,18 @@ export class KeysService {
       validatedAt: row.validatedAt,
     };
   }
+
+  async deleteKey(input: {
+    userId: string;
+    ip?: string;
+    userAgent?: string;
+  }): Promise<void> {
+    await this.db.delete(cursorKeys).where(eq(cursorKeys.userId, input.userId));
+    await writeAudit(this.db, {
+      userId: input.userId,
+      action: "key_deleted",
+      ip: input.ip,
+      userAgent: input.userAgent,
+    });
+  }
 }

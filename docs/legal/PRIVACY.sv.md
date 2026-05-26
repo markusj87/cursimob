@@ -45,6 +45,7 @@ Vi **returnerar aldrig** din fullständiga API-nyckel till klienten efter att de
 
 ### Tekniska och säkerhetsrelaterade uppgifter
 - Hashade refresh tokens
+- Hashade lösenordsåterställningstokens (engångs, tidsbegränsade)
 - IP-adress och user agent vid inloggning, förnyelse och känsliga åtgärder (audit log)
 - Applikationsloggar med strukturerad redigering (inga råa nycklar)
 
@@ -109,7 +110,7 @@ Om infrastrukturen finns utanför ditt land (inklusive utanför EES) använder v
 | Data | Lagringstid |
 |------|-------------|
 | Kontouppgifter | Tills du raderar ditt konto |
-| Krypterad Cursor-nyckel | Tills du raderar kontot eller tar bort/roterar nyckeln |
+| Krypterad Cursor-nyckel | Tills du raderar kontot eller tar bort nyckeln under Inställningar |
 | Körhändelser och meddelanden | Standard **90 dagar**, därefter radering eller anonymisering (konfigurerbart per deployment) |
 | Audit log | Begränsad lagring för säkerhetsutredningar (typiskt upp till **12 månader**) |
 | Backuper | Kan finnas kvar till backuprotation efter radering |

@@ -8,6 +8,8 @@ If you deploy cursimob on your own infrastructure, **you** are the data controll
 - Configure a security contact and incident response process
 - Choose subprocessors (hosting, database, Redis, backups, logging)
 - Set retention policies (`run_events` default is 90 days in SECURITY.md)
+- Configure `APP_PUBLIC_URL` so password-reset links in emails point to your deployment
+- Optionally tune `PASSWORD_RESET_TTL_MINUTES` (default 60)
 - Ensure lawful basis for processing under applicable law (e.g. GDPR)
 - Keep `JWT_SECRET` and `KEY_ENCRYPTION_KEY` secure; rotate on compromise
 

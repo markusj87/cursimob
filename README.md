@@ -48,7 +48,7 @@ Each user brings their own **paid Cursor account** and **user API key**. The app
 3. Pick a **GitHub repository** and branch; cursimob creates a **cloud agent** bound to that repo.
 4. Open a **chat session**, choose model & parameters, send prompts.
 5. Watch **live streaming**: thinking, tool calls, assistant text, diffs, plans, PR links.
-6. Review **usage** and manage **settings** (locale, theme, account deletion).
+6. Review **usage** and manage **settings** (locale, theme, API key removal, account deletion).
 
 ---
 
@@ -106,13 +106,17 @@ sequenceDiagram
     API->>DB: Store user (argon2id hash)
     API-->>App: accessToken + refreshToken
     Note over App: Tokens in flutter_secure_storage
+    App->>API: POST /auth/forgot-password (optional)
+    API->>DB: Store hashed reset token, send reset link
+    App->>API: POST /auth/reset-password { token, password }
     App->>API: API calls with Authorization: Bearer …
     App->>API: POST /auth/refresh (on 401)
 ```
 
 - **Access tokens** are short-lived JWTs (default 10 minutes).
 - **Refresh tokens** are rotated and stored **hashed** in Postgres.
-- The **Cursor API key** is encrypted at rest (AES-256-GCM envelope encryption) and **never returned** to clients after save.
+- **Password reset:** `POST /auth/forgot-password` always returns `202` (no email enumeration). A single-use token is stored hashed and emailed (or logged in dev). `POST /auth/reset-password` sets a new password and revokes refresh tokens.
+- The **Cursor API key** is encrypted at rest (AES-256-GCM envelope encryption), **never returned** after save, and can be **removed** with `DELETE /me/cursor-key`.
 
 ### Starting a chat run
 
@@ -136,7 +140,7 @@ sequenceDiagram
     W->>SDK: agent.send(prompt) + stream deltas
     loop Each SDK event
         W->>DB: Append run_events (seq++)
-        W->>Redis: PUBLISH run:{id}:events
+        W->>Redis: PUBLISH run:{id}
     end
     API->>App: Forward events over WebSocket
     W->>DB: Mark run done/error, store usage
@@ -147,6 +151,7 @@ sequenceDiagram
 - Only **one active run** per agent at a time (`queued` | `running` | `cancelling`).
 - Runs are **idempotent** via `Idempotency-Key` header on `POST /agents/:id/runs`.
 - The worker may **resume** a run if it already has a `cursorRunId` and status is still `running`.
+- If a duplicate job sees `running` without a `cursorRunId` yet, it **defers** (logs a warning) instead of calling `startRun` twice.
 
 ### Re-opening a chat while a run is in progress
 
@@ -250,25 +255,35 @@ cursimob/
 
 | Module | Prefix | Responsibility |
 |--------|--------|----------------|
-| `health` | `/healthz` | Liveness |
-| `auth` | `/v1/auth/*` | Register, login, refresh, logout |
-| `keys` | `/v1/me/cursor-key` | Save / validate / delete encrypted Cursor key |
-| `me` | `/v1/me` | Profile, models list, account deletion |
-| `agents` | `/v1/agents` | CRUD agents (repo + branch + defaults) |
-| `repos` | `/v1/repos` | GitHub repo picker (via Cursor API) |
+| `health` | `/healthz`, `/readyz`, `/metrics` | Liveness, readiness, Prometheus metrics |
+| `auth` | `/v1/auth/*` | Register, login, refresh, logout, forgot/reset password |
+| `keys` | `/v1/me/cursor-key` | Save, read status, delete encrypted Cursor key |
+| `me` | `/v1/me`, `/v1/me/models` | Profile, account deletion |
+| `agents` | `/v1/agents` | CRUD agents, repair, archive |
+| `repos` | `/v1/me/repos` | GitHub repo picker and branch list (via Cursor API) |
+| `skills` | `/v1/skills` | Composer skill catalog for mobile |
 | `chat` | `/v1/agents/:id/runs` | Start run (enqueue worker job) |
-| `runs` | `/v1/runs/*` | Run detail, cancel, event replay |
+| `runs` | `/v1/runs/*`, `/v1/agents/:id/runs` | Run detail, cancel, event replay |
 | `stream` | `/v1/runs/:id/stream` | WebSocket live fan-out |
-| `usage` | `/v1/usage` | Token/cost dashboard aggregates |
+| `usage` | `/v1/me/usage`, `/v1/me/budget` | Token/cost dashboard, budgets, paginated recent runs |
 
 ### Cross-cutting concerns
 
 - **Authorization:** every mutating route checks `userId` ownership on agents/runs.
 - **Validation:** Zod schemas in `apps/api/src/modules/auth/schema.ts` and `@cursimob/contracts`.
 - **Cursor key access:** `CursorService.withUserKey()` decrypts per request/job; keys never logged.
-- **Rate limiting:** login and key validation endpoints are rate-limited.
+- **Rate limiting:** login, password reset, and key validation endpoints are rate-limited.
 
-Migrations: `apps/api/drizzle/` — apply with `pnpm db:migrate` from `apps/api`.
+Migrations: `apps/api/drizzle/` — apply with `pnpm db:migrate` from `apps/api` (CI and integration tests apply all `*.sql` files in order).
+
+**Usage dashboard query params** (`GET /v1/me/usage`):
+
+| Param | Default | Description |
+|-------|---------|-------------|
+| `runsPage` | `0` | Zero-based page for recent runs |
+| `runsPageSize` | `10` | Runs per page (max 50) |
+
+Totals (`totalTokensIn`, `totalTokensOut`, `runCount`) always cover the full 30-day window. Token counts are read from `runs.usage` with fallback to the latest persisted `usage` run event.
 
 ---
 
@@ -280,11 +295,13 @@ The worker subscribes to BullMQ queue `start-run` (configured in `apps/api/src/l
 
 `processRunJob()` (`run-processor.ts`) orchestrates:
 
-1. Load run + agent from Postgres; skip if already terminal.
-2. Decrypt user's Cursor API key.
-3. Call `CursorService.startRun()` which wraps `agent.send()` + `run.stream()`.
-4. Map each SDK delta through `mapInteractionUpdate()` → persist to `run_events` → publish on Redis.
-5. On completion: terminal status event, usage, optional plan/PR metadata, assistant message row.
+1. Load run + agent from Postgres; skip if already terminal (`run-processor-guards.ts`).
+2. Resume in-flight runs via Cursor `getRun()` when `cursorRunId` is set.
+3. Defer duplicate jobs when status is `running` but `cursorRunId` is not persisted yet.
+4. Decrypt user's Cursor API key and call `CursorService.startRun()` (`agent.send()` + `run.stream()`).
+5. Map each SDK delta through `mapInteractionUpdate()` → persist to `run_events` → publish on Redis channel `run:{id}`.
+6. On `usage` events: normalize token fields and update `runs.usage`.
+7. On completion: terminal status, usage summary, optional plan/PR metadata, assistant message row.
 
 **Stale run reconciliation:** `reconcileStaleRuns()` periodically checks long-running DB rows against Cursor `getRun()` status.
 
@@ -299,6 +316,7 @@ Schema source: `packages/db/src/schema.ts` (Drizzle). Applied via `apps/api` mig
 ```
 users ─┬─ cursor_keys (1:1, encrypted)
        ├─ refresh_tokens (1:n)
+       ├─ password_reset_tokens (1:n, hashed single-use tokens)
        ├─ agents (1:n) ─ runs (1:n) ─┬─ messages (1:n)
        │                              └─ run_events (1:n, composite PK runId+seq)
        ├─ budgets (optional token ceilings)
@@ -311,6 +329,7 @@ users ─┬─ cursor_keys (1:1, encrypted)
 |-------|-------------|
 | `users` | Email, argon2id password hash, locale, theme, onboarding step |
 | `cursor_keys` | Envelope-encrypted Cursor API key + masked suffix |
+| `password_reset_tokens` | Hashed single-use password reset tokens |
 | `agents` | Maps to Cursor `cursorAgentId`; stores repo URL, branch, default model/params/mode |
 | `runs` | One user prompt execution; status machine; optional `cursorRunId`, usage, PR fields |
 | `messages` | Persisted user/assistant message bodies per run |
@@ -337,7 +356,7 @@ Only one row per agent in `queued | running | cancelling` at a time (enforced in
 1. Authenticate via `Authorization: Bearer …` **or** `Sec-WebSocket-Protocol: bearer.<token>` (required in production — tokens must not appear in query strings).
 2. Verify run belongs to authenticated user.
 3. **Replay** missed events from Postgres (`seq > afterSeq`).
-4. **Subscribe** to Redis channel `run:{id}:events` for live envelopes.
+4. **Subscribe** to Redis channel `run:{id}` for live envelopes.
 5. Forward JSON frames `{ seq, event }` until run completes or socket closes.
 
 The Flutter client (`WsClient` + `ChatStreamConnector`) parses frames and feeds `ChatController`, which applies events through `applyRunEvent()`.
@@ -359,11 +378,11 @@ lib/
 ├── design/        # Theme tokens, shared widgets
 ├── features/
 │   ├── auth/      # Login, register, session
-│   ├── keys/      # Cursor API key onboarding
+│   ├── keys/      # Cursor API key onboarding and removal
 │   ├── sessions/  # Agent list ("chats")
 │   ├── chat/      # Main agent chat UI (see below)
 │   ├── repo_picker/
-│   ├── usage/
+│   ├── usage/     # Token dashboard, budgets, paginated recent runs
 │   ├── settings/
 │   ├── onboarding/
 │   └── …
@@ -375,6 +394,7 @@ lib/
 | File | Role |
 |------|------|
 | `chat_controller.dart` | State machine: send, stream, stop, resume active run, model selection |
+| `chat_controller_streaming.dart` | WebSocket streaming, turn finalization, token refresh during stream |
 | `chat_state.dart` | Immutable UI state (turns, streaming buffers, errors) |
 | `chat_event_applier.dart` | Pure `RunEvent` → state reducer |
 | `chat_history_hydrator.dart` | Load completed runs into `ChatTurn` list |
@@ -434,6 +454,7 @@ Wraps `@cursor/sdk` operations: create agent, list models/repos, start run, canc
 
 - **CryptoService** — AES-256-GCM envelope encryption for Cursor keys.
 - **event-mapper** — SDK stream → `RunEvent` union.
+- **usage** — normalize Cursor/SDK usage payloads (`inputTokens`, `promptTokens`, etc.).
 - **Queue job types** — `StartRunJob` payload for BullMQ.
 
 ---
@@ -519,6 +540,8 @@ Key environment variables (see `.env.example` for full list):
 | `KEY_ENCRYPTION_KEY` | 32-byte master key for Cursor key encryption |
 | `CORS_ORIGINS` | Allowed browser origins |
 | `RUN_EVENTS_RETENTION_DAYS` | Event retention policy hint (default 90) |
+| `APP_PUBLIC_URL` | Base URL for password-reset links (default `http://localhost:3000`) |
+| `PASSWORD_RESET_TTL_MINUTES` | Reset token lifetime in minutes (default 60) |
 | `FEATURE_MULTI_REPO` | Multi-repo agents flag |
 
 Mobile release builds:
@@ -537,6 +560,7 @@ flutter run --release \
 just lint          # ESLint across TS packages
 just typecheck     # tsc --noEmit
 just test          # Vitest (all packages)
+pnpm --filter @cursimob/worker test:coverage   # Worker guard coverage thresholds
 just gen           # Regenerate OpenAPI TS types
 
 cd apps/mobile && flutter analyze && flutter test
@@ -558,8 +582,8 @@ GitHub Actions (`.github/workflows/ci.yml`):
 
 | Job | Checks |
 |-----|--------|
-| `typescript` | lint, typecheck, unit tests, OpenAPI drift, file length |
-| `integration` | API tests against real Postgres + Redis |
+| `typescript` | lint, typecheck, unit tests, OpenAPI drift, worker coverage, file length |
+| `integration` | API tests against real Postgres + Redis (`INTEGRATION_TEST=1`, all Drizzle SQL) |
 | `flutter` | `flutter analyze`, `flutter test`, build_runner |
 | `gitleaks` | Secret scanning |
 | `audit` | `pnpm audit --prod` |
@@ -615,7 +639,7 @@ cursimob adapts the SDK to a mobile-friendly event stream. Notable synthesized o
 
 | Wire event | Source |
 |------------|--------|
-| `pull_request`, `usage` | Built from terminal `run.wait()` result |
+| `pull_request`, `usage` | Built from terminal `run.wait()` result and `turn-ended` deltas (field names normalized) |
 | `file_diff` | Parsed from edit/write/search_replace tool calls |
 | `plan` | Plan-mode text buffer at run end |
 | `status` | SDK status messages + terminal state |
@@ -636,7 +660,8 @@ See [SECURITY.md](SECURITY.md) for the full threat model and reporting process.
 
 - Cursor API keys: AES-256-GCM envelope encryption at rest; never returned after save; decrypted only in API/worker memory per job.
 - Passwords: argon2id.
-- Sessions: short JWT + rotating hashed refresh tokens.
+- Sessions: short JWT + rotating hashed refresh tokens; refresh tokens revoked on password reset.
+- Password reset tokens stored hashed; responses do not reveal whether an email exists.
 - Authorization: object-level checks on every REST route and WebSocket stream.
 - Logging: structured redaction (no keys, passwords, or tokens in logs).
 - CI: gitleaks, dependency audit, CodeQL.
@@ -646,7 +671,7 @@ See [SECURITY.md](SECURITY.md) for the full threat model and reporting process.
 | Data | Purpose | Typical retention |
 |------|---------|-------------------|
 | Email, password hash, locale, theme | Account & preferences | Until account deletion |
-| Encrypted Cursor API key | Run agents on your behalf | Until deletion or key removal |
+| Encrypted Cursor API key | Run agents on your behalf | Until deletion or key removal in Settings |
 | Agents, runs, messages, stream events | Chat replay, diffs, usage UI | Run events default **90 days** |
 | Hashed refresh tokens | Session management | Until logout or deletion |
 | Audit log | Security | Up to **12 months** |
