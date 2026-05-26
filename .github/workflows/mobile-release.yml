@@ -132,24 +132,32 @@ jobs:
         working-directory: ${{ env.MOBILE_DIR }}
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Build unsigned iOS archive
+      - name: Build unsigned iOS app
         working-directory: ${{ env.MOBILE_DIR }}
         run: |
-          flutter build ipa --release --no-codesign \
+          flutter build ios --release --no-codesign \
             --dart-define=API_BASE_URL="$API_BASE_URL" \
             --dart-define=WS_BASE_URL="$WS_BASE_URL" \
             --dart-define=ALLOW_INSECURE_TRANSPORT=true
 
       - name: Prepare iOS artifact
+        shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#app-v}"
-          mkdir -p release-artifacts
-          if compgen -G "${{ env.MOBILE_DIR }}/build/ios/ipa/*.ipa" > /dev/null; then
-            cp "${{ env.MOBILE_DIR }}/build/ios/ipa/"*.ipa \
-              "release-artifacts/cursimob-${VERSION}-ios-unsigned.ipa"
+          OUT="${GITHUB_WORKSPACE}/release-artifacts"
+          MOBILE="${GITHUB_WORKSPACE}/${{ env.MOBILE_DIR }}"
+          mkdir -p "$OUT"
+
+          if compgen -G "$MOBILE/build/ios/ipa/*.ipa" > /dev/null; then
+            cp "$MOBILE/build/ios/ipa/"*.ipa "$OUT/cursimob-${VERSION}-ios-unsigned.ipa"
+          elif [ -d "$MOBILE/build/ios/iphoneos/Runner.app" ]; then
+            (cd "$MOBILE/build/ios/iphoneos" && zip -qr "$OUT/cursimob-${VERSION}-ios-unsigned.app.zip" Runner.app)
+          elif [ -d "$MOBILE/build/ios/archive/Runner.xcarchive" ]; then
+            (cd "$MOBILE/build/ios/archive" && zip -qr "$OUT/cursimob-${VERSION}-ios-unsigned.xcarchive.zip" Runner.xcarchive)
           else
-            cd "${{ env.MOBILE_DIR }}/build/ios/iphoneos"
-            zip -qr "../../../../../release-artifacts/cursimob-${VERSION}-ios-unsigned.app.zip" Runner.app
+            echo "No iOS artifact found under build/ios:"
+            find "$MOBILE/build/ios" -maxdepth 4 -type d
+            exit 1
           fi
 
       - uses: actions/upload-artifact@v4
@@ -161,13 +169,21 @@ jobs:
   release:
     name: publish-github-release
     needs: [build-android, build-ios]
+    if: always() && needs.build-android.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
-          path: release-artifacts
+          name: android-apk
+          path: release-artifacts/android
+
+      - uses: actions/download-artifact@v4
+        if: needs.build-ios.result == 'success'
+        with:
+          name: ios-ipa
+          path: release-artifacts/ios
 
       - name: Flatten release files
         run: |
@@ -186,7 +202,7 @@ jobs:
             ## Installationsfiler
 
             - **Android:** `*-android.apk` — pekar mot lokal dev-server (`10.0.2.2:3000` i emulator).
-            - **iOS:** `*-ios-unsigned.ipa` eller `*-ios-unsigned.app.zip` — osignerad build för lokal utveckling.
+            - **iOS:** `*-ios-unsigned.app.zip` (eller `.ipa` när codesign finns) — osignerad build för lokal utveckling.
 
             ## Backend-URL:er i denna build
 
