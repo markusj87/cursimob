@@ -8,8 +8,19 @@ import { eq } from "drizzle-orm";
 import { allocateRunEventSeq } from "./run-event-seq.js";
 import { recordWorkerEventsPublished } from "./metrics.js";
 
-const FLUSH_BATCH_SIZE = 5;
-const FLUSH_INTERVAL_MS = 75;
+const FLUSH_BATCH_SIZE = 8;
+const FLUSH_INTERVAL_MS = 50;
+
+const INTERACTIVE_EVENT_TYPES = new Set([
+  "status",
+  "thinking",
+  "message",
+  "tool_call",
+  "error",
+  "plan",
+  "file_diff",
+  "pull_request",
+]);
 
 interface PendingUsage {
   inputTokens: number;
@@ -36,7 +47,10 @@ export class RunEventBatcher {
       throw new Error("RunEventBatcher is closed");
     }
     this.buffer.push(event);
-    if (this.buffer.length >= FLUSH_BATCH_SIZE) {
+    if (
+      INTERACTIVE_EVENT_TYPES.has(event.type) ||
+      this.buffer.length >= FLUSH_BATCH_SIZE
+    ) {
       await this.flush();
       return;
     }
