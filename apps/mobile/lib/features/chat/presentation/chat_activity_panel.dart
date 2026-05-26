@@ -46,18 +46,17 @@ class ChatActivityPanel extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
         alignment: Alignment.topCenter,
-        child: Container(
-          width: double.infinity,
-          margin: const EdgeInsets.only(bottom: AppTokens.spacingMd),
-          decoration: BoxDecoration(
-            color: ext.surfaceHigh,
-            border: Border.all(
+        child: Material(
+          color: ext.surfaceHigh,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
+            side: BorderSide(
               color: _isActive && expanded
                   ? theme.colorScheme.primary.withValues(alpha: 0.35)
                   : ext.border,
             ),
-            borderRadius: BorderRadius.circular(AppTokens.radiusMd),
           ),
+          clipBehavior: Clip.antiAlias,
           child: Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
@@ -130,10 +129,15 @@ class ChatActivityPanel extends StatelessWidget {
       ),
     );
 
+    final wrappedPanel = Padding(
+      padding: const EdgeInsets.only(bottom: AppTokens.spacingMd),
+      child: panel,
+    );
+
     if (!animateIn) {
-      return panel;
+      return wrappedPanel;
     }
-    return ChatFadeSlideIn(child: panel);
+    return ChatFadeSlideIn(child: wrappedPanel);
   }
 
   String _headerLabel(AppLocalizations l10n) {
