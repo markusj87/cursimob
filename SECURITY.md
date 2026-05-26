@@ -4,7 +4,7 @@
 
 **Do not open public GitHub issues for security reports.**
 
-Email security reports privately to the maintainers (configure your fork's security contact before production use). Include steps to reproduce, impact assessment, and affected versions.
+Email security reports privately to **security@cursimob.dev**. Include steps to reproduce, impact assessment, and affected versions.
 
 For privacy and legal requests, use the same contact with subject lines **Legal — Privacy** or **Legal — Terms**.
 

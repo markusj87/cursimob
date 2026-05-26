@@ -167,5 +167,19 @@
   "legalLoadFailed": "Impossible de charger ce document",
   "viewAll": "Tout afficher",
   "agentsRecent": "Récentes",
-  "agentsAll": "Toutes les sessions"
+  "agentsAll": "Toutes les sessions",
+  "sessionExpired": "Session expirée. Veuillez vous reconnecter.",
+  "messageCopied": "Message copié dans le presse-papiers",
+  "settingsCursimobAccount": "compte cursimob",
+  "settingsVersionFooter": "{appName} · v{version}",
+  "@settingsVersionFooter": {
+    "placeholders": {
+      "appName": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
+  "archiveSession": "Archiver la session",
+  "archiveSessionTitle": "Archiver cette session ?",
+  "archiveSessionBody": "Elle sera retirée de votre liste. Vous pourrez en démarrer une nouvelle à tout moment.",
+  "archiveSessionConfirm": "Archiver"
 }

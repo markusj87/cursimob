@@ -4,12 +4,14 @@ const activeRunStatuses = {'queued', 'running', 'cancelling'};
 
 /// Returns the newest in-flight run for an agent, if any.
 AgentRunSummary? findActiveAgentRun(List<AgentRunSummary> runs) {
-  for (final run in runs) {
-    if (activeRunStatuses.contains(run.status)) {
-      return run;
-    }
+  final active = runs
+      .where((run) => activeRunStatuses.contains(run.status))
+      .toList()
+    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  if (active.isEmpty) {
+    return null;
   }
-  return null;
+  return active.first;
 }
 
 /// Maps a persisted run status to the chat UI status label.

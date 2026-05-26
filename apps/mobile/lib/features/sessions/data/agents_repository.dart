@@ -96,4 +96,13 @@ class AgentsRepository {
       return err(e);
     }
   }
+
+  Future<Result<void>> archiveAgent(String id) async {
+    try {
+      await _client.postEmpty('/agents/$id/archive');
+      return ok(null);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/features/chat/data/chat_repository.dart';
 import 'package:cursimob/features/chat/presentation/chat_controller.dart';
 import 'package:cursimob/features/chat/presentation/chat_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

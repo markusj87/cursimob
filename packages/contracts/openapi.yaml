@@ -70,6 +70,61 @@ paths:
       responses:
         "204":
           description: No Content
+  /auth/forgot-password:
+    post:
+      operationId: forgotPassword
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted:
+                    type: boolean
+  /auth/reset-password:
+    post:
+      operationId: resetPassword
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /skills:
+    get:
+      operationId: listSkills
+      tags: [skills]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ComposerSkill"
   /me:
     get:
       operationId: getMe
@@ -101,6 +156,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UserProfile"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+    delete:
+      operationId: deleteMe
+      tags: [me]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        "204":
+          description: No Content
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /me/cursor-key:
     put:
       operationId: putCursorKey
@@ -181,6 +254,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RepoCheckResponse"
+  /me/repos/branches:
+    get:
+      operationId: listRepoBranches
+      tags: [repos]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: url
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uri
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepoBranchesResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /agents:
     post:
       operationId: createAgent
@@ -263,6 +358,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Agent"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+  /agents/{id}/repair:
+    post:
+      operationId: repairAgent
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /agents/{id}/archive:
     post:
       operationId: archiveAgent
@@ -485,6 +604,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/Budget"
   /me/budget:
+    get:
+      operationId: getMyBudget
+      tags: [usage]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [daily, agent]
+            default: daily
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [budget]
+                properties:
+                  budget:
+                    allOf:
+                      - $ref: "#/components/schemas/Budget"
+                    nullable: true
     put:
       operationId: putMyBudget
       tags: [usage]
@@ -509,6 +653,13 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  responses:
+    ErrorResponse:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
   schemas:
     RegisterRequest:
       type: object
@@ -523,7 +674,7 @@ components:
           minLength: 8
         locale:
           type: string
-          enum: [en, sv]
+          enum: [en, sv, es, fr, de]
     LoginRequest:
       type: object
       required: [email, password]
@@ -533,6 +684,36 @@ components:
           type: string
           format: email
         password:
+          type: string
+    ForgotPasswordRequest:
+      type: object
+      required: [email]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 8
+    ComposerSkill:
+      type: object
+      required: [id, title, description, prompt]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        prompt:
           type: string
     AuthTokens:
       type: object
@@ -566,7 +747,7 @@ components:
       properties:
         locale:
           type: string
-          enum: [en, sv]
+          enum: [en, sv, es, fr, de]
         theme:
           type: string
           enum: [dark, light]
@@ -574,6 +755,14 @@ components:
           type: integer
           minimum: 0
           maximum: 4
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
     CursorKeyStatus:
       type: object
       required: [maskedSuffix, valid]
@@ -646,6 +835,19 @@ components:
           type: string
         helpUrl:
           type: string
+    RepoBranchesResponse:
+      type: object
+      required: [items, defaultBranch, manualEntry]
+      properties:
+        items:
+          type: array
+          items:
+            type: string
+        defaultBranch:
+          type: string
+          nullable: true
+        manualEntry:
+          type: boolean
     CreateAgentRequest:
       type: object
       required: [repoUrl, baseBranch]
@@ -672,7 +874,7 @@ components:
                 type: string
         defaultMode:
           type: string
-          enum: [agent, plan]
+          enum: [agent, plan, ask, debug]
     PatchAgentRequest:
       type: object
       additionalProperties: false
@@ -693,7 +895,7 @@ components:
                 type: string
         defaultMode:
           type: string
-          enum: [agent, plan]
+          enum: [agent, plan, ask, debug]
     Agent:
       type: object
       required: [id, title, repoUrl, baseBranch, defaultModel, defaultMode, createdAt]
@@ -714,8 +916,6 @@ components:
           items:
             type: object
         defaultMode:
-          type: string
-        cursorAgentId:
           type: string
         createdAt:
           type: string
@@ -746,7 +946,48 @@ components:
                 type: string
         mode:
           type: string
-          enum: [agent, plan]
+          enum: [agent, plan, ask, debug]
+        runInput:
+          $ref: "#/components/schemas/RunInput"
+    RunInput:
+      type: object
+      additionalProperties: false
+      properties:
+        images:
+          type: array
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/RunImageInput"
+        skills:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/RunSkillInput"
+    RunImageInput:
+      type: object
+      required: [data, mimeType]
+      additionalProperties: false
+      properties:
+        data:
+          type: string
+          minLength: 1
+          maxLength: 5000000
+        mimeType:
+          type: string
+          minLength: 1
+          maxLength: 64
+    RunSkillInput:
+      type: object
+      required: [description, prompt]
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 8000
     RunSummary:
       type: object
       required: [id, agentId, status, createdAt]
@@ -800,6 +1041,7 @@ components:
       oneOf:
         - $ref: "#/components/schemas/StatusEvent"
         - $ref: "#/components/schemas/MessageEvent"
+        - $ref: "#/components/schemas/ThinkingEvent"
         - $ref: "#/components/schemas/ToolCallEvent"
         - $ref: "#/components/schemas/FileDiffEvent"
         - $ref: "#/components/schemas/PlanEvent"
@@ -811,6 +1053,7 @@ components:
         mapping:
           status: "#/components/schemas/StatusEvent"
           message: "#/components/schemas/MessageEvent"
+          thinking: "#/components/schemas/ThinkingEvent"
           tool_call: "#/components/schemas/ToolCallEvent"
           file_diff: "#/components/schemas/FileDiffEvent"
           plan: "#/components/schemas/PlanEvent"
@@ -829,7 +1072,7 @@ components:
           enum: [queued, running, done, error]
         mode:
           type: string
-          enum: [agent, plan]
+          enum: [agent, plan, ask, debug]
     MessageEvent:
       type: object
       required: [type, role, deltaText]
@@ -842,6 +1085,19 @@ components:
           const: assistant
         deltaText:
           type: string
+    ThinkingEvent:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          const: thinking
+        deltaText:
+          type: string
+        completed:
+          type: boolean
+        durationMs:
+          type: integer
     ToolCallEvent:
       type: object
       required: [type, name, summary]

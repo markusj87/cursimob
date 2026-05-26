@@ -7,6 +7,7 @@ import 'package:cursimob/features/chat/presentation/chat_animations.dart';
 import 'package:cursimob/features/chat/presentation/chat_activity_panel.dart';
 import 'package:cursimob/features/chat/domain/chat_turn.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
 class ChatMessageList extends StatefulWidget {
@@ -261,12 +262,21 @@ class _UserBubble extends StatelessWidget {
 
   final String text;
 
+  void _copyText(BuildContext context) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.messageCopied)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Align(
       alignment: Alignment.centerRight,
-      child: Container(
+      child: GestureDetector(
+        onLongPress: () => _copyText(context),
+        child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.82,
         ),
@@ -289,6 +299,7 @@ class _UserBubble extends StatelessWidget {
           style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white),
         ),
       ),
+      ),
     );
   }
 }
@@ -299,6 +310,13 @@ class _AssistantBubble extends StatelessWidget {
   final String text;
   final bool isStreaming;
 
+  void _copyText(BuildContext context) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.messageCopied)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -307,7 +325,9 @@ class _AssistantBubble extends StatelessWidget {
     final border = ext?.border ?? theme.colorScheme.outlineVariant;
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
+      child: GestureDetector(
+        onLongPress: () => _copyText(context),
+        child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.9,
         ),
@@ -356,6 +376,7 @@ class _AssistantBubble extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

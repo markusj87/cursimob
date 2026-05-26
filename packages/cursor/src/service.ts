@@ -333,12 +333,24 @@ export class CursorService {
       await input.onCursorRunId(run.id);
     }
 
+    let cancelled = false;
+
     const streamTask = (async () => {
-      for await (const event of run.stream()) {
-        const record = event as unknown as Record<string, unknown>;
-        for (const mapped of mapSdkMessage(record, ctx)) {
-          await input.onEvent(mapped);
+      try {
+        for await (const event of run.stream()) {
+          if (cancelled) {
+            break;
+          }
+          const record = event as unknown as Record<string, unknown>;
+          for (const mapped of mapSdkMessage(record, ctx)) {
+            await input.onEvent(mapped);
+          }
         }
+      } catch (e) {
+        if (cancelled) {
+          return;
+        }
+        throw e;
       }
     })();
 
@@ -346,10 +358,21 @@ export class CursorService {
       while (!(await input.shouldCancel())) {
         await sleep(500);
       }
+      cancelled = true;
       await run.cancel();
     })();
 
     await Promise.race([streamTask, cancelTask]);
+    await streamTask;
+
+    if (cancelled) {
+      return ok({
+        status: "cancelled",
+        assistantText: ctx.assistantBuffer,
+        planBuffer: ctx.planBuffer,
+      });
+    }
+
     const result = await run.wait();
 
     for (const event of buildTerminalEvents({

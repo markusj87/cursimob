@@ -4,7 +4,7 @@ import { newId } from "./auth-middleware.js";
 
 /** Writes an append-only audit record without secrets. */
 export async function writeAudit(
-  db: Database,
+  db: Pick<Database, "insert">,
   entry: {
     userId?: string;
     action: string;

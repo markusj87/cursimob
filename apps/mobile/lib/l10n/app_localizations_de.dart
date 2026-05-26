@@ -553,4 +553,31 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get agentsAll => 'Alle Sitzungen';
+
+  @override
+  String get sessionExpired => 'Sitzung abgelaufen. Bitte erneut anmelden.';
+
+  @override
+  String get messageCopied => 'Nachricht in die Zwischenablage kopiert';
+
+  @override
+  String get settingsCursimobAccount => 'cursimob-Konto';
+
+  @override
+  String settingsVersionFooter(String appName, String version) {
+    return '$appName · v$version';
+  }
+
+  @override
+  String get archiveSession => 'Sitzung archivieren';
+
+  @override
+  String get archiveSessionTitle => 'Diese Sitzung archivieren?';
+
+  @override
+  String get archiveSessionBody =>
+      'Die Sitzung wird aus deiner Liste entfernt. Du kannst jederzeit eine neue starten.';
+
+  @override
+  String get archiveSessionConfirm => 'Archivieren';
 }

@@ -3,6 +3,7 @@ import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import type { RunEvent } from "@cursimob/contracts";
 import type { AppDeps } from "../app.js";
 import { runEvents, runs } from "../db/schema.js";
+import { allocateRunEventSeq } from "./run-event-seq.js";
 
 /** Marks a run cancelled and emits a terminal status event. */
 export async function finalizeCancelledRun(
@@ -23,7 +24,7 @@ async function publishStatusEvent(
   state: "done" | "error" | "running",
   mode: string,
 ): Promise<void> {
-  const seq = (await nextSeq(deps, runId)) + 1;
+  const seq = await allocateRunEventSeq(deps.db, runId);
   const event: RunEvent = {
     type: "status",
     state,
@@ -41,11 +42,3 @@ async function publishStatusEvent(
   );
 }
 
-async function nextSeq(deps: AppDeps, runId: string): Promise<number> {
-  const rows = await deps.db.query.runEvents.findMany({
-    where: eq(runEvents.runId, runId),
-    orderBy: (e, { desc }) => [desc(e.seq)],
-    limit: 1,
-  });
-  return rows[0]?.seq ?? 0;
-}

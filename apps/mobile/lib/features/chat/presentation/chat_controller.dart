@@ -2,23 +2,21 @@ import 'package:cursimob/core/storage/token_storage.dart';
 import 'package:cursimob/core/websocket/ws_client.dart';
 import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
-import 'package:cursimob/features/chat/domain/chat_run_content.dart';
-import 'package:cursimob/features/chat/domain/chat_turn.dart';
 import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_active_run.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
-import 'package:cursimob/features/chat/presentation/chat_event_applier.dart';
+import 'package:cursimob/features/chat/presentation/chat_controller_streaming.dart';
 import 'package:cursimob/features/chat/presentation/chat_history_hydrator.dart';
 import 'package:cursimob/features/chat/presentation/chat_state.dart';
-import 'package:cursimob/features/chat/presentation/chat_stream_connector.dart';
 import 'package:cursimob/features/sessions/data/agents_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 
 /// Orchestrates chat runs, history hydration, and live WebSocket streaming.
-class ChatController extends StateNotifier<ChatState> {
+class ChatController extends StateNotifier<ChatState> with ChatControllerStreaming {
   ChatController({
     required this.agentId,
     required ChatRepository chatRepo,
@@ -26,13 +24,16 @@ class ChatController extends StateNotifier<ChatState> {
     required AuthRepository authRepo,
     required TokenStorage tokenStorage,
     WsClient? wsClient,
+    bool autoInit = true,
   }) : _chatRepo = chatRepo,
        _agentsRepo = agentsRepo,
        _authRepo = authRepo,
        _tokenStorage = tokenStorage,
        _wsClient = wsClient ?? WsClient(),
        super(const ChatState()) {
-    _init();
+    if (autoInit) {
+      _init();
+    }
   }
 
   final String agentId;
@@ -43,9 +44,32 @@ class ChatController extends StateNotifier<ChatState> {
   final WsClient _wsClient;
   int _streamGeneration = 0;
 
+  @override
+  ChatRepository get chatRepo => _chatRepo;
+
+  @override
+  AuthRepository get authRepo => _authRepo;
+
+  @override
+  TokenStorage get tokenStorage => _tokenStorage;
+
+  @override
+  WsClient get wsClient => _wsClient;
+
+  @override
+  int get streamGeneration => _streamGeneration;
+
+  @override
+  set streamGeneration(int value) => _streamGeneration = value;
+
   Future<void> _init() async {
-    await Future.wait([_loadModels(), _loadAgentDefaults(), _hydrateHistory()]);
-    await _resumeActiveRunIfAny();
+    state = state.copyWith(isInitializing: true);
+    try {
+      await Future.wait([_loadModels(), _loadAgentDefaults(), _hydrateHistory()]);
+      await _resumeActiveRunIfAny();
+    } finally {
+      state = state.copyWith(isInitializing: false);
+    }
   }
 
   Future<void> _loadModels() async {
@@ -136,7 +160,7 @@ class ChatController extends StateNotifier<ChatState> {
     bool repairIfMissing = false,
   }) async {
     if (state.isBusy) return;
-    _commitCurrentTurnIfNeeded();
+    commitCurrentTurnIfNeeded();
 
     final needsRepair = repairIfMissing || state.errorCode == 'agent_not_found';
 
@@ -176,7 +200,7 @@ class ChatController extends StateNotifier<ChatState> {
       return;
     }
 
-    final idempotencyKey = DateTime.now().millisecondsSinceEpoch.toString();
+    final idempotencyKey = const Uuid().v4();
     final result = await _chatRepo.startRun(
       agentId: agentId,
       prompt: prompt,
@@ -196,7 +220,7 @@ class ChatController extends StateNotifier<ChatState> {
     }
     final runId = result.valueOrNull!;
     state = state.copyWith(runId: runId, status: 'running', lastSeq: 0);
-    await _connectStream(runId);
+    await connectStream(runId);
   }
 
   Future<void> _hydrateHistory() async {
@@ -237,7 +261,7 @@ class ChatController extends StateNotifier<ChatState> {
       errorHelpUrl: null,
     );
 
-    await _connectStream(run.id);
+    await connectStream(run.id);
   }
 
   Future<void> retryPrompt() async {
@@ -262,210 +286,7 @@ class ChatController extends StateNotifier<ChatState> {
     return false;
   }
 
-  void _commitCurrentTurnIfNeeded() {
-    final prompt = state.userPrompt;
-    if (prompt == null || prompt.isEmpty) return;
-    if (state.assistantText.isEmpty &&
-        state.toolCalls.isEmpty &&
-        state.thinkingText.isEmpty &&
-        state.status != 'done' &&
-        state.status != 'error') {
-      return;
-    }
-    state = state.copyWith(
-      turns: [
-        ...state.turns,
-        ChatTurn(
-          userPrompt: prompt,
-          assistantText: state.assistantText,
-          toolCalls: state.toolCalls,
-          thinkingText: state.thinkingText,
-          thinkingDurationMs: state.thinkingDurationMs,
-        ),
-      ],
-    );
-  }
-
-  void _finalizeCompletedTurn() {
-    if (state.userPrompt == null || state.userPrompt!.isEmpty) return;
-    _commitCurrentTurnIfNeeded();
-    state = state.copyWith(
-      isBusy: false,
-      thinkingCompleted: true,
-      userPrompt: null,
-      assistantText: '',
-      toolCalls: const [],
-      thinkingText: '',
-      thinkingDurationMs: null,
-    );
-  }
-
-  void _applyEvent(RunEvent event) {
-    state = applyRunEvent(state, event);
-    if (state.status == 'done' || state.status == 'error') {
-      _finalizeCompletedTurn();
-    }
-  }
-
-  Future<String?> _ensureAccessToken() async {
-    var token = await _tokenStorage.readAccessToken();
-    if (token != null && token.isNotEmpty) {
-      return token;
-    }
-    final refreshed = await _authRepo.refreshSession();
-    if (refreshed.isErr) {
-      return null;
-    }
-    token = await _tokenStorage.readAccessToken();
-    return token;
-  }
-
-  Future<void> _connectStream(String runId) async {
-    final generation = ++_streamGeneration;
-    _wsClient.disconnect();
-
-    final replay = await _chatRepo.fetchEvents(
-      runId: runId,
-      afterSeq: state.lastSeq,
-    );
-    if (generation != _streamGeneration) return;
-    if (replay.isErr) {
-      state = state.copyWith(
-        isBusy: false,
-        errorMessage: replay.errorOrNull?.message,
-        status: 'error',
-      );
-      return;
-    }
-    for (final envelope in replay.valueOrNull!) {
-      state = state.copyWith(lastSeq: envelope.seq);
-      _applyEvent(envelope.event);
-    }
-
-    if (generation != _streamGeneration) return;
-
-    if (state.status == 'done' || state.status == 'error') {
-      _finalizeCompletedTurn();
-      state = state.copyWith(isBusy: false, streamDisconnected: false);
-      return;
-    }
-
-    state = state.copyWith(isBusy: true);
-
-    final token = await _ensureAccessToken();
-    if (generation != _streamGeneration) return;
-    if (token == null) {
-      state = state.copyWith(
-        isBusy: false,
-        errorMessage: 'Session expired. Please log in again.',
-        status: 'error',
-        errorRetryable: false,
-      );
-      return;
-    }
-
-    _wsClient.connect(
-      runId: runId,
-      accessToken: token,
-      afterSeq: state.lastSeq,
-    );
-
-    try {
-      await for (final rawFrame in _wsClient.messages) {
-        if (generation != _streamGeneration) break;
-
-        final ParsedStreamFrame frame;
-        try {
-          frame = ChatStreamConnector.parseFrame(rawFrame);
-        } on FormatException {
-          continue;
-        }
-
-        switch (frame) {
-          case StreamControlFrame(type: '_reconnecting'):
-            final freshToken = await _ensureAccessToken();
-            if (freshToken != null) {
-              _wsClient.updateAccessToken(freshToken);
-            }
-            state = state.copyWith(
-              streamReconnecting: true,
-              streamDisconnected: false,
-              errorMessage: null,
-              errorCode: null,
-            );
-          case StreamControlFrame():
-            break;
-          case StreamClosedFrame():
-            state = state.copyWith(
-              isBusy: false,
-              streamDisconnected: true,
-              streamReconnecting: false,
-              errorMessage: null,
-              errorCode: null,
-            );
-            return;
-          case StreamErrorFrame(:final message):
-            state = state.copyWith(
-              isBusy: false,
-              status: 'error',
-              errorMessage: message,
-              streamReconnecting: false,
-              streamDisconnected: false,
-            );
-            return;
-          case StreamEventFrame():
-            state = state.copyWith(
-              streamReconnecting: false,
-              streamDisconnected: false,
-            );
-            _applyParsedFrame(frame);
-        }
-      }
-    } on Object {
-      if (generation != _streamGeneration) return;
-      state = state.copyWith(
-        isBusy: false,
-        streamDisconnected: true,
-        streamReconnecting: false,
-        errorMessage: null,
-        errorCode: null,
-      );
-    }
-  }
-
-  Future<void> retryStream() async {
-    final runId = state.runId;
-    if (runId == null) return;
-
-    _wsClient.disconnect();
-    state = state.copyWith(
-      streamDisconnected: false,
-      streamReconnecting: false,
-      errorMessage: null,
-      errorCode: null,
-    );
-
-    final run = await _chatRepo.getRun(runId);
-    if (run.isOk) {
-      final status = run.valueOrNull?.status;
-      if (status == 'done' || status == 'error') {
-        state = state.copyWith(isBusy: false, status: status);
-        return;
-      }
-    }
-
-    state = state.copyWith(isBusy: true, status: 'running');
-    await _connectStream(runId);
-  }
-
-  void _applyParsedFrame(ParsedStreamFrame frame) {
-    if (frame case StreamEventFrame(:final event, :final seq)) {
-      if (seq != null) {
-        state = state.copyWith(lastSeq: seq);
-      }
-      _applyEvent(event);
-    }
-  }
+  Future<void> retryStream() => retryStreamConnection();
 
   Future<void> stop() async {
     final runId = state.runId;
@@ -481,7 +302,7 @@ class ChatController extends StateNotifier<ChatState> {
       return;
     }
     state = state.copyWith(isBusy: false, status: 'done');
-    _finalizeCompletedTurn();
+    finalizeCompletedTurn();
   }
 
   void selectModel(String? modelId) {
@@ -507,7 +328,7 @@ class ChatController extends StateNotifier<ChatState> {
     }
   }
 
-  void applyTestEvent(RunEvent event) => _applyEvent(event);
+  void applyTestEvent(RunEvent event) => applyRunEventToState(event);
 
   @override
   void dispose() {

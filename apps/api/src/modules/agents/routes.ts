@@ -6,6 +6,7 @@ import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
 import { agents } from "../../db/schema.js";
 import { createAgentSchema, patchAgentSchema } from "../auth/schema.js";
+import { uuidParamSchema } from "../../lib/route-params.js";
 
 /** Cloud agent session management. */
 export async function registerAgentsRoutes(
@@ -79,7 +80,7 @@ export async function registerAgentsRoutes(
         action: "agent_created",
         payload: { agentId: id },
       });
-      return reply.status(201).send(formatAgent(row!));
+      return reply.status(201).send(formatAgentPublic(row!));
     },
   );
 
@@ -97,18 +98,18 @@ export async function registerAgentsRoutes(
         ),
         orderBy: (a, { desc }) => [desc(a.createdAt)],
       });
-      return { items: rows.map(formatAgent) };
+      return { items: rows.map(formatAgentPublic) };
     },
   );
 
   r.get(
     "/v1/agents/:id",
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { params: uuidParamSchema } },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const row = await deps.db.query.agents.findFirst({
         where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
       });
@@ -119,7 +120,7 @@ export async function registerAgentsRoutes(
           retryable: false,
         });
       }
-      return formatAgent(row);
+      return formatAgentPublic(row);
     },
   );
 
@@ -127,13 +128,13 @@ export async function registerAgentsRoutes(
     "/v1/agents/:id",
     {
       preHandler: requireAuth,
-      schema: { body: patchAgentSchema },
+      schema: { params: uuidParamSchema, body: patchAgentSchema },
     },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const body = request.body;
       const row = await deps.db.query.agents.findFirst({
         where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
@@ -166,18 +167,18 @@ export async function registerAgentsRoutes(
         action: "agent_updated",
         payload: { agentId: id },
       });
-      return formatAgent(updated!);
+      return formatAgentPublic(updated!);
     },
   );
 
   r.post(
     "/v1/agents/:id/repair",
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { params: uuidParamSchema } },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const row = await deps.db.query.agents.findFirst({
         where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
       });
@@ -227,18 +228,18 @@ export async function registerAgentsRoutes(
         action: "agent_repaired",
         payload: { agentId: id, cursorAgentId: repaired.value.cursorAgentId },
       });
-      return formatAgent(updated!);
+      return formatAgentPublic(updated!);
     },
   );
 
   r.post(
     "/v1/agents/:id/archive",
-    { preHandler: requireAuth },
+    { preHandler: requireAuth, schema: { params: uuidParamSchema } },
     async (request, reply) => {
       if (!request.userId) {
         return;
       }
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const row = await deps.db.query.agents.findFirst({
         where: and(eq(agents.id, id), eq(agents.userId, request.userId)),
       });
@@ -284,7 +285,7 @@ export async function registerAgentsRoutes(
   );
 }
 
-function formatAgent(row: typeof agents.$inferSelect) {
+function formatAgentPublic(row: typeof agents.$inferSelect) {
   return {
     id: row.id,
     title: row.title,
@@ -293,7 +294,6 @@ function formatAgent(row: typeof agents.$inferSelect) {
     defaultModel: row.defaultModel,
     defaultParams: row.defaultParams ?? [],
     defaultMode: row.defaultMode,
-    cursorAgentId: row.cursorAgentId,
     createdAt: row.createdAt.toISOString(),
     archivedAt: row.archivedAt?.toISOString() ?? null,
   };

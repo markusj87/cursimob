@@ -59,12 +59,7 @@ class PlanDiffSheet extends StatelessWidget {
                           ?.codeBg,
                       borderRadius: BorderRadius.circular(AppTokens.radiusSm),
                     ),
-                    child: SelectableText(
-                      patch,
-                      style: GoogleFonts.jetBrainsMono(
-                        textStyle: AppTokens.code,
-                      ),
-                    ),
+                    child: _ColoredDiffText(patch: patch),
                   ),
                 ],
               ),
@@ -124,6 +119,43 @@ class PlanDiffSheet extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _ColoredDiffText extends StatelessWidget {
+  const _ColoredDiffText({required this.patch});
+
+  final String patch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ext = theme.extension<AppThemeExtension>();
+    final baseStyle = GoogleFonts.jetBrainsMono(textStyle: AppTokens.code);
+    final addedColor = ext?.success ?? Colors.green.shade700;
+    final removedColor = theme.colorScheme.error;
+
+    return SelectableText.rich(
+      TextSpan(
+        children: [
+          for (final line in patch.split('\n'))
+            TextSpan(
+              text: '$line\n',
+              style: baseStyle.copyWith(
+                color: switch (line) {
+                  final value when value.startsWith('+') &&
+                          !value.startsWith('+++') =>
+                    addedColor,
+                  final value when value.startsWith('-') &&
+                          !value.startsWith('---') =>
+                    removedColor,
+                  _ => null,
+                },
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

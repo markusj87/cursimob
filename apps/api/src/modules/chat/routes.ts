@@ -49,10 +49,16 @@ export async function registerChatRoutes(
         userId: request.userId,
         agentId,
         idempotencyKey,
+        requestId: request.id,
         ...request.body,
       });
       if (!result.ok) {
-        const status = result.code === "agent_busy" ? 409 : 400;
+        const status =
+          result.code === "agent_busy"
+            ? 409
+            : result.code === "not_found"
+              ? 404
+              : 400;
         return sendError(reply, status, {
           code: result.code,
           message: result.message,

@@ -68,6 +68,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSkills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me": {
         parameters: {
             query?: never;
@@ -78,7 +126,7 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["deleteMe"];
         options?: never;
         head?: never;
         patch: operations["patchMe"];
@@ -148,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/repos/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRepoBranches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents": {
         parameters: {
             query?: never;
@@ -178,6 +242,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["patchAgent"];
+        trace?: never;
+    };
+    "/agents/{id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["repairAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/agents/{id}/archive": {
@@ -336,7 +416,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["getMyBudget"];
         put: operations["putMyBudget"];
         post?: never;
         delete?: never;
@@ -354,12 +434,26 @@ export interface components {
             email: string;
             password: string;
             /** @enum {string} */
-            locale?: "en" | "sv";
+            locale?: "en" | "sv" | "es" | "fr" | "de";
         };
         LoginRequest: {
             /** Format: email */
             email: string;
             password: string;
+        };
+        ForgotPasswordRequest: {
+            /** Format: email */
+            email: string;
+        };
+        ResetPasswordRequest: {
+            token: string;
+            password: string;
+        };
+        ComposerSkill: {
+            id: string;
+            title: string;
+            description: string;
+            prompt: string;
         };
         AuthTokens: {
             accessToken: string;
@@ -377,10 +471,13 @@ export interface components {
         };
         PatchMeRequest: {
             /** @enum {string} */
-            locale?: "en" | "sv";
+            locale?: "en" | "sv" | "es" | "fr" | "de";
             /** @enum {string} */
             theme?: "dark" | "light";
             onboardingStep?: number;
+        };
+        DeleteAccountRequest: {
+            password: string;
         };
         CursorKeyStatus: {
             maskedSuffix: string;
@@ -414,6 +511,11 @@ export interface components {
             provider?: string;
             helpUrl?: string;
         };
+        RepoBranchesResponse: {
+            items: string[];
+            defaultBranch: string | null;
+            manualEntry: boolean;
+        };
         CreateAgentRequest: {
             title?: string;
             /** Format: uri */
@@ -425,7 +527,7 @@ export interface components {
                 value: string;
             }[];
             /** @enum {string} */
-            defaultMode?: "agent" | "plan";
+            defaultMode?: "agent" | "plan" | "ask" | "debug";
         };
         PatchAgentRequest: {
             title?: string;
@@ -435,7 +537,7 @@ export interface components {
                 value: string;
             }[];
             /** @enum {string} */
-            defaultMode?: "agent" | "plan";
+            defaultMode?: "agent" | "plan" | "ask" | "debug";
         };
         Agent: {
             /** Format: uuid */
@@ -446,7 +548,6 @@ export interface components {
             defaultModel: string;
             defaultParams?: Record<string, never>[];
             defaultMode: string;
-            cursorAgentId?: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -460,7 +561,22 @@ export interface components {
                 value: string;
             }[];
             /** @enum {string} */
-            mode?: "agent" | "plan";
+            mode?: "agent" | "plan" | "ask" | "debug";
+            runInput?: components["schemas"]["RunInput"];
+        };
+        RunInput: {
+            images?: components["schemas"]["RunImageInput"][];
+            skills?: {
+                [key: string]: components["schemas"]["RunSkillInput"];
+            };
+        };
+        RunImageInput: {
+            data: string;
+            mimeType: string;
+        };
+        RunSkillInput: {
+            description: string;
+            prompt: string;
         };
         RunSummary: {
             /** Format: uuid */
@@ -488,7 +604,7 @@ export interface components {
             seq: number;
             event: components["schemas"]["RunEvent"];
         };
-        RunEvent: components["schemas"]["StatusEvent"] | components["schemas"]["MessageEvent"] | components["schemas"]["ToolCallEvent"] | components["schemas"]["FileDiffEvent"] | components["schemas"]["PlanEvent"] | components["schemas"]["PullRequestEvent"] | components["schemas"]["UsageEvent"] | components["schemas"]["ErrorEvent"];
+        RunEvent: components["schemas"]["StatusEvent"] | components["schemas"]["MessageEvent"] | components["schemas"]["ThinkingEvent"] | components["schemas"]["ToolCallEvent"] | components["schemas"]["FileDiffEvent"] | components["schemas"]["PlanEvent"] | components["schemas"]["PullRequestEvent"] | components["schemas"]["UsageEvent"] | components["schemas"]["ErrorEvent"];
         StatusEvent: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -498,7 +614,7 @@ export interface components {
             /** @enum {string} */
             state: "queued" | "running" | "done" | "error";
             /** @enum {string} */
-            mode?: "agent" | "plan";
+            mode?: "agent" | "plan" | "ask" | "debug";
         };
         MessageEvent: {
             /**
@@ -509,6 +625,16 @@ export interface components {
             /** @constant */
             role: "assistant";
             deltaText: string;
+        };
+        ThinkingEvent: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "thinking";
+            deltaText?: string;
+            completed?: boolean;
+            durationMs?: number;
         };
         ToolCallEvent: {
             /**
@@ -601,7 +727,17 @@ export interface components {
             details?: Record<string, never>;
         };
     };
-    responses: never;
+    responses: {
+        /** @description Error */
+        ErrorResponse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -701,6 +837,77 @@ export interface operations {
             };
         };
     };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: boolean;
+                    };
+                };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    listSkills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ComposerSkill"][];
+                    };
+                };
+            };
+        };
+    };
     getMe: {
         parameters: {
             query?: never;
@@ -719,6 +926,29 @@ export interface operations {
                     "application/json": components["schemas"]["UserProfile"];
                 };
             };
+        };
+    };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["ErrorResponse"];
         };
     };
     patchMe: {
@@ -743,6 +973,7 @@ export interface operations {
                     "application/json": components["schemas"]["UserProfile"];
                 };
             };
+            default: components["responses"]["ErrorResponse"];
         };
     };
     getCursorKey: {
@@ -853,6 +1084,29 @@ export interface operations {
             };
         };
     };
+    listRepoBranches: {
+        parameters: {
+            query: {
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RepoBranchesResponse"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
     listAgents: {
         parameters: {
             query?: never;
@@ -945,6 +1199,30 @@ export interface operations {
                     "application/json": components["schemas"]["Agent"];
                 };
             };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    repairAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
         };
     };
     archiveAgent: {
@@ -1173,6 +1451,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Budget"];
+                };
+            };
+        };
+    };
+    getMyBudget: {
+        parameters: {
+            query?: {
+                period?: "daily" | "agent";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        budget: components["schemas"]["Budget"] | null;
+                    };
                 };
             };
         };

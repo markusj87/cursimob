@@ -4,6 +4,9 @@ import 'package:cursimob/core/storage/settings_storage.dart';
 import 'package:cursimob/features/auth/data/auth_repository.dart';
 import 'package:cursimob/features/auth/domain/auth_models.dart';
 import 'package:cursimob/features/chat/data/chat_repository.dart';
+import 'package:cursimob/features/chat/data/skills_repository.dart';
+import 'package:cursimob/features/chat/domain/composer_attachments.dart';
+import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/features/keys/data/keys_repository.dart';
 import 'package:cursimob/features/repo_picker/data/repos_repository.dart';
 import 'package:cursimob/features/sessions/data/agents_repository.dart';
@@ -32,6 +35,21 @@ final agentsRepositoryProvider = Provider<AgentsRepository>(
 final chatRepositoryProvider = Provider<ChatRepository>(
   (ref) => ChatRepository(client: ref.watch(dioClientProvider)),
 );
+
+final skillsRepositoryProvider = Provider<SkillsRepository>(
+  (ref) => SkillsRepository(client: ref.watch(dioClientProvider)),
+);
+
+final composerSkillsProvider = FutureProvider<List<ComposerSkill>>((ref) async {
+  final result = await ref.watch(skillsRepositoryProvider).listSkills();
+  if (result.isOk) {
+    final skills = result.valueOrNull;
+    if (skills != null && skills.isNotEmpty) {
+      return skills;
+    }
+  }
+  return composerSkills;
+});
 
 final reposRepositoryProvider = Provider<ReposRepository>(
   (ref) => ReposRepository(client: ref.watch(dioClientProvider)),

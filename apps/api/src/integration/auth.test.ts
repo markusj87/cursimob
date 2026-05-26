@@ -19,4 +19,16 @@ describe("auth routes", () => {
     expect(response.statusCode).toBe(401);
     await app.close();
   });
+
+  it("accepts forgot-password without revealing account existence", async () => {
+    const app = await buildApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/auth/forgot-password",
+      payload: { email: "missing@example.com" },
+    });
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toEqual({ accepted: true });
+    await app.close();
+  });
 });

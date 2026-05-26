@@ -13,6 +13,7 @@ class ChatState {
     this.status = 'idle',
     this.mode,
     this.isBusy = false,
+    this.isInitializing = false,
     this.turns = const [],
     this.userPrompt,
     this.assistantText = '',
@@ -47,6 +48,7 @@ class ChatState {
   final String status;
   final String? mode;
   final bool isBusy;
+  final bool isInitializing;
   final List<ChatTurn> turns;
   final String? userPrompt;
   final String assistantText;
@@ -81,8 +83,9 @@ class ChatState {
     String? status,
     String? mode,
     bool? isBusy,
+    bool? isInitializing,
     List<ChatTurn>? turns,
-    String? userPrompt,
+    Object? userPrompt = _unset,
     String? assistantText,
     List<ChatToolCall>? toolCalls,
     String? thinkingText,
@@ -115,8 +118,11 @@ class ChatState {
       status: status ?? this.status,
       mode: mode ?? this.mode,
       isBusy: isBusy ?? this.isBusy,
+      isInitializing: isInitializing ?? this.isInitializing,
       turns: turns ?? this.turns,
-      userPrompt: userPrompt ?? this.userPrompt,
+      userPrompt: identical(userPrompt, _unset)
+          ? this.userPrompt
+          : userPrompt as String?,
       assistantText: assistantText ?? this.assistantText,
       toolCalls: toolCalls ?? this.toolCalls,
       thinkingText: thinkingText ?? this.thinkingText,

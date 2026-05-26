@@ -77,17 +77,25 @@ abstract class RunEventEnvelope with _$RunEventEnvelope {
 }
 
 class AgentRunSummary {
-  const AgentRunSummary({required this.id, required this.status});
+  const AgentRunSummary({
+    required this.id,
+    required this.status,
+    required this.createdAt,
+  });
 
   factory AgentRunSummary.fromJson(Map<String, dynamic> json) {
     return AgentRunSummary(
       id: json['id'] as String,
       status: json['status'] as String,
+      createdAt: json['createdAt'] == null
+          ? DateTime.fromMillisecondsSinceEpoch(0)
+          : DateTime.parse(json['createdAt'] as String),
     );
   }
 
   final String id;
   final String status;
+  final DateTime createdAt;
 }
 
 class RunDetail {

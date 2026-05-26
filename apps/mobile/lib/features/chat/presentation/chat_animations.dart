@@ -1,6 +1,10 @@
 import 'package:cursimob/design/tokens.dart';
 import 'package:flutter/material.dart';
 
+bool _animationsEnabled(BuildContext context) {
+  return !MediaQuery.disableAnimationsOf(context);
+}
+
 /// Fast fade + slide for newly appearing chat items (~180ms).
 class ChatFadeSlideIn extends StatefulWidget {
   const ChatFadeSlideIn({super.key, required this.child, this.enabled = true});
@@ -37,6 +41,11 @@ class _ChatFadeSlideInState extends State<ChatFadeSlideIn>
       begin: const Offset(0, 0.05),
       end: Offset.zero,
     ).animate(_curve);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _applyEnabledState();
   }
 
@@ -49,6 +58,10 @@ class _ChatFadeSlideInState extends State<ChatFadeSlideIn>
   }
 
   void _applyEnabledState() {
+    if (!_animationsEnabled(context)) {
+      _controller.value = 1;
+      return;
+    }
     if (widget.enabled) {
       _controller.forward(from: 0);
     } else {
@@ -65,6 +78,9 @@ class _ChatFadeSlideInState extends State<ChatFadeSlideIn>
 
   @override
   Widget build(BuildContext context) {
+    if (!_animationsEnabled(context)) {
+      return widget.child;
+    }
     return FadeTransition(
       opacity: _opacity,
       child: SlideTransition(position: _slide, child: widget.child),
@@ -90,7 +106,15 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animationsEnabled(context) && !_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override
@@ -103,6 +127,7 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurfaceVariant;
+    final animationsEnabled = _animationsEnabled(context);
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -111,25 +136,48 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
           left: AppTokens.spacingSm,
           bottom: AppTokens.spacingMd,
         ),
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(3, (index) {
-                final phase = (_controller.value + index * 0.2) % 1.0;
-                final opacity =
-                    0.25 +
-                    0.75 *
-                        Curves.easeInOut.transform(
-                          phase < 0.5 ? phase * 2 : (1 - phase) * 2,
-                        );
-                return Padding(
-                  padding: EdgeInsets.only(
-                    right: index == 2 ? 0 : AppTokens.spacingXs,
-                  ),
-                  child: Opacity(
-                    opacity: opacity,
+        child: animationsEnabled
+            ? AnimatedBuilder(
+                animation: _controller,
+                builder: (context, child) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(3, (index) {
+                      final phase = (_controller.value + index * 0.2) % 1.0;
+                      final opacity =
+                          0.25 +
+                          0.75 *
+                              Curves.easeInOut.transform(
+                                phase < 0.5 ? phase * 2 : (1 - phase) * 2,
+                              );
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          right: index == 2 ? 0 : AppTokens.spacingXs,
+                        ),
+                        child: Opacity(
+                          opacity: opacity,
+                          child: Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  );
+                },
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(
+                  3,
+                  (index) => Padding(
+                    padding: EdgeInsets.only(
+                      right: index == 2 ? 0 : AppTokens.spacingXs,
+                    ),
                     child: Container(
                       width: 6,
                       height: 6,
@@ -139,11 +187,8 @@ class _ChatTypingIndicatorState extends State<ChatTypingIndicator>
                       ),
                     ),
                   ),
-                );
-              }),
-            );
-          },
-        ),
+                ),
+              ),
       ),
     );
   }
@@ -181,6 +226,11 @@ class _ChatWorkingGlowState extends State<ChatWorkingGlow>
       duration: const Duration(milliseconds: 1400),
     );
     _pulse = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _syncAnimation();
   }
 
@@ -193,16 +243,16 @@ class _ChatWorkingGlowState extends State<ChatWorkingGlow>
   }
 
   void _syncAnimation() {
-    if (widget.active) {
-      if (!_controller.isAnimating) {
-        _controller.repeat(reverse: true);
-      }
+    if (!_animationsEnabled(context) || !widget.active) {
+      _controller
+        ..stop()
+        ..value = 0;
       return;
     }
 
-    _controller
-      ..stop()
-      ..value = 0;
+    if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
@@ -214,7 +264,7 @@ class _ChatWorkingGlowState extends State<ChatWorkingGlow>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.active) {
+    if (!widget.active || !_animationsEnabled(context)) {
       return widget.child;
     }
 
@@ -269,6 +319,11 @@ class _ChatPulseIconState extends State<ChatPulseIcon>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _syncAnimation();
   }
 
@@ -281,16 +336,16 @@ class _ChatPulseIconState extends State<ChatPulseIcon>
   }
 
   void _syncAnimation() {
-    if (widget.active) {
-      if (!_controller.isAnimating) {
-        _controller.repeat(reverse: true);
-      }
+    if (!_animationsEnabled(context) || !widget.active) {
+      _controller
+        ..stop()
+        ..value = 0;
       return;
     }
 
-    _controller
-      ..stop()
-      ..value = 0;
+    if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
@@ -301,7 +356,7 @@ class _ChatPulseIconState extends State<ChatPulseIcon>
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.active) {
+    if (!widget.active || !_animationsEnabled(context)) {
       return Icon(widget.icon, size: 18, color: widget.color);
     }
 
@@ -340,7 +395,19 @@ class _ChatStreamingCursorState extends State<ChatStreamingCursor>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 530),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animationsEnabled(context)) {
+      if (!_controller.isAnimating) {
+        _controller.repeat(reverse: true);
+      }
+    } else {
+      _controller.value = 1;
+    }
   }
 
   @override
@@ -351,6 +418,18 @@ class _ChatStreamingCursorState extends State<ChatStreamingCursor>
 
   @override
   Widget build(BuildContext context) {
+    if (!_animationsEnabled(context)) {
+      return Container(
+        width: 2,
+        height: 16,
+        margin: const EdgeInsets.only(left: 2),
+        decoration: BoxDecoration(
+          color: widget.color,
+          borderRadius: BorderRadius.circular(1),
+        ),
+      );
+    }
+
     return FadeTransition(
       opacity: _controller,
       child: Container(

@@ -102,6 +102,7 @@ export const runs = pgTable(
     params: jsonb("params").$type<Array<{ id: string; value: string }>>(),
     mode: text("mode").notNull().default("agent"),
     runInput: jsonb("run_input").$type<{
+      images?: Array<{ data: string; mimeType: string }>;
       skills?: Record<string, { description: string; prompt: string }>;
     }>(),
     prompt: text("prompt").notNull(),
@@ -185,6 +186,27 @@ export const budgets = pgTable(
       .defaultNow(),
   },
   (t) => [index("budgets_user_id_idx").on(t.userId)],
+);
+
+/** Single-use password reset tokens stored as hashes only. */
+export const passwordResetTokens = pgTable(
+  "password_reset_tokens",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("password_reset_tokens_user_id_idx").on(t.userId),
+    index("password_reset_tokens_token_hash_idx").on(t.tokenHash),
+  ],
 );
 
 /** Append-only audit trail for sensitive actions. */

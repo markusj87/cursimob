@@ -1,9 +1,12 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { runEventEnvelopeSchema } from "@cursimob/contracts";
+import type { RunEvent } from "@cursimob/contracts";
 import type { AppDeps } from "../../app.js";
 import { newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
-import { agents, messages, runs } from "../../db/schema.js";
+import { agents, messages, runEvents, runs } from "../../db/schema.js";
 import type { StartRunJob } from "../../lib/queue.js";
+import { allocateRunEventSeq } from "../../lib/run-event-seq.js";
 import { MAX_IDEMPOTENCY_KEY_LENGTH } from "../auth/schema.js";
 
 const ACTIVE_STATUSES = ["queued", "running", "cancelling"];
@@ -20,6 +23,7 @@ export class ChatService {
     model?: string;
     params?: Array<{ id: string; value: string }>;
     mode?: string;
+    requestId?: string;
     runInput?: {
       images?: Array<{ data: string; mimeType: string }>;
       skills?: Record<string, { description: string; prompt: string }>;
@@ -63,13 +67,20 @@ export class ChatService {
 
     const runId = newId();
     const images = input.runInput?.images;
-    const persistedRunInput =
+    const skills =
       input.runInput?.skills && Object.keys(input.runInput.skills).length > 0
-        ? { skills: input.runInput.skills }
+        ? input.runInput.skills
+        : undefined;
+    const persistedRunInput =
+      images?.length || skills
+        ? {
+            ...(images?.length ? { images } : {}),
+            ...(skills ? { skills } : {}),
+          }
         : undefined;
     const job: StartRunJob = {
       runId,
-      ...(images && images.length > 0 ? { images } : {}),
+      ...(input.requestId ? { requestId: input.requestId } : {}),
     };
 
     try {
@@ -121,6 +132,11 @@ export class ChatService {
         if (dup) {
           return { ok: true, runId: dup.id };
         }
+        return {
+          ok: false,
+          code: "agent_busy",
+          message: "Agent already has an active run",
+        };
       }
       throw error;
     }
@@ -136,6 +152,23 @@ export class ChatService {
           errorCode: "internal_error",
         })
         .where(eq(runs.id, runId));
+      const seq = await allocateRunEventSeq(this.deps.db, runId);
+      const event: RunEvent = {
+        type: "error",
+        code: "internal_error",
+        message: "Failed to enqueue run",
+        retryable: true,
+      };
+      await this.deps.db.insert(runEvents).values({
+        runId,
+        seq,
+        type: "error",
+        payload: event,
+      });
+      await this.deps.publisher.publish(
+        runId,
+        runEventEnvelopeSchema.parse({ seq, event }),
+      );
       throw error;
     }
 
@@ -156,6 +189,7 @@ export class ChatService {
       SELECT token_ceiling FROM budgets
       WHERE user_id = ${userId}
         AND (agent_id = ${agentId} OR (agent_id IS NULL AND period = 'daily'))
+      ORDER BY CASE WHEN agent_id = ${agentId} THEN 0 ELSE 1 END
       LIMIT 1
     `);
     const ceiling = (rows.rows[0] as { token_ceiling?: number } | undefined)

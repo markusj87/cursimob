@@ -167,5 +167,19 @@
   "legalLoadFailed": "Dieses Dokument konnte nicht geladen werden",
   "viewAll": "Alle anzeigen",
   "agentsRecent": "Zuletzt",
-  "agentsAll": "Alle Sitzungen"
+  "agentsAll": "Alle Sitzungen",
+  "sessionExpired": "Sitzung abgelaufen. Bitte erneut anmelden.",
+  "messageCopied": "Nachricht in die Zwischenablage kopiert",
+  "settingsCursimobAccount": "cursimob-Konto",
+  "settingsVersionFooter": "{appName} · v{version}",
+  "@settingsVersionFooter": {
+    "placeholders": {
+      "appName": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
+  "archiveSession": "Sitzung archivieren",
+  "archiveSessionTitle": "Diese Sitzung archivieren?",
+  "archiveSessionBody": "Die Sitzung wird aus deiner Liste entfernt. Du kannst jederzeit eine neue starten.",
+  "archiveSessionConfirm": "Archivieren"
 }

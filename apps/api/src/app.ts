@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { randomUUID } from "node:crypto";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
@@ -29,10 +30,13 @@ import { registerChatRoutes } from "./modules/chat/routes.js";
 import { registerRunsRoutes } from "./modules/runs/routes.js";
 import { registerUsageRoutes } from "./modules/usage/routes.js";
 import { registerStreamRoutes } from "./modules/stream/routes.js";
+import { registerSkillsRoutes } from "./modules/skills/routes.js";
+import type { PasswordResetMailer } from "./modules/auth/password-reset-mailer.js";
 import { CursorService } from "@cursimob/cursor";
 import { CryptoService } from "@cursimob/shared";
 import { createRunQueue } from "./lib/queue.js";
 import { RunEventPublisher } from "./lib/run-events.js";
+import { recordHttpError, recordHttpRequest } from "./lib/metrics.js";
 
 export interface AppDeps {
   config: AppConfig;
@@ -42,6 +46,7 @@ export interface AppDeps {
   crypto: CryptoService;
   runQueue: ReturnType<typeof createRunQueue>;
   publisher: RunEventPublisher;
+  passwordResetMailer?: PasswordResetMailer;
 }
 
 /** Builds the Fastify application with all plugins and routes. */
@@ -56,6 +61,14 @@ export async function buildApp(deps?: Partial<AppDeps>) {
 
   const app = Fastify({
     bodyLimit: config.BODY_LIMIT_BYTES,
+    requestIdHeader: "x-request-id",
+    genReqId: (req) => {
+      const incoming = req.headers["x-request-id"];
+      if (typeof incoming === "string" && incoming.trim()) {
+        return incoming.trim();
+      }
+      return randomUUID();
+    },
     logger: {
       level: config.NODE_ENV === "production" ? "info" : "debug",
       redact: {
@@ -98,6 +111,20 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
+  app.addHook("onRequest", async () => {
+    recordHttpRequest();
+  });
+
+  app.addHook("onResponse", async (_request, reply) => {
+    if (reply.statusCode >= 500) {
+      recordHttpError();
+    }
+  });
+
+  app.addHook("onSend", async (request, reply) => {
+    reply.header("X-Request-Id", request.id);
+  });
+
   await app.register(helmet, { global: true });
   await app.register(cors, {
     origin: config.CORS_ORIGINS.split(",").map((o) => o.trim()),
@@ -110,7 +137,7 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   await app.register(jwt, { secret: config.JWT_SECRET });
   await app.register(websocket);
 
-  const fullDeps = {
+  const fullDeps: AppDeps = {
     config,
     db,
     redis,
@@ -118,6 +145,7 @@ export async function buildApp(deps?: Partial<AppDeps>) {
     crypto,
     runQueue,
     publisher,
+    passwordResetMailer: deps?.passwordResetMailer,
   };
 
   app.decorate("deps", fullDeps);
@@ -132,6 +160,7 @@ export async function buildApp(deps?: Partial<AppDeps>) {
   await registerRunsRoutes(app, fullDeps);
   await registerUsageRoutes(app, fullDeps);
   await registerStreamRoutes(app, fullDeps);
+  await registerSkillsRoutes(app);
 
   app.addHook("onClose", async () => {
     await runQueue.close();

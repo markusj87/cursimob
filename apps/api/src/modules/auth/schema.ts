@@ -28,6 +28,19 @@ export const refreshSchema = z
   })
   .strict();
 
+export const forgotPasswordSchema = z
+  .object({
+    email: z.string().email().max(MAX_EMAIL_LENGTH),
+  })
+  .strict();
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1).max(512),
+    password: z.string().min(8).max(MAX_PASSWORD_LENGTH),
+  })
+  .strict();
+
 export const putKeySchema = z
   .object({
     cursorApiKey: z.string().min(1).max(MAX_API_KEY_LENGTH),

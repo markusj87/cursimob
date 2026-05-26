@@ -1,5 +1,6 @@
 import 'package:cursimob/app/navigation.dart';
 import 'package:cursimob/app/providers.dart';
+import 'package:cursimob/app/router_redirect.dart';
 import 'package:cursimob/features/auth/presentation/login_screen.dart';
 import 'package:cursimob/features/auth/presentation/register_screen.dart';
 import 'package:cursimob/features/chat/presentation/chat_screen.dart';
@@ -22,55 +23,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
-    redirect: (context, state) {
-      final path = state.matchedLocation;
-      final isPublic = path == '/' ||
-          path.startsWith('/login') ||
-          path.startsWith('/register') ||
-          path.startsWith('/legal');
-
-      if (sessionAsync.isLoading) {
-        return path == '/loading' ? null : '/loading';
-      }
-
-      final hasSession = sessionAsync.valueOrNull ?? false;
-      if (!hasSession) {
-        if (path == '/loading') return '/';
-        return isPublic ? null : '/login';
-      }
-
-      if (profileAsync.isLoading) {
-        return path == '/loading' ? null : '/loading';
-      }
-
-      if (profileAsync.hasError) {
-        return path == '/connection-error' ? null : '/connection-error';
-      }
-
-      final profile = profileAsync.valueOrNull;
-      if (profile == null) {
-        return path == '/connection-error' ? null : '/connection-error';
-      }
-
-      final step = profile.onboardingStep;
-      final onboardingDone = step >= 4;
-
-      if (path == '/loading') {
-        return onboardingDone ? '/sessions' : '/onboarding';
-      }
-
-      if (path == '/login' || path == '/register' || path == '/') {
-        return onboardingDone ? '/sessions' : '/onboarding';
-      }
-
-      if (!onboardingDone &&
-          !path.startsWith('/onboarding') &&
-          path != '/keys') {
-        return '/onboarding';
-      }
-
-      return null;
-    },
+    redirect: (context, state) => redirectFromProviders(
+      state,
+      sessionAsync,
+      profileAsync,
+    ),
     routes: [
       GoRoute(
         path: '/connection-error',

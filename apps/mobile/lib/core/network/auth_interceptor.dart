@@ -16,6 +16,7 @@ class AuthInterceptor extends Interceptor {
   final TokenStorage _tokenStorage;
   final Dio _refreshDio;
   final void Function()? _onUnauthorized;
+  Future<void>? _refreshInFlight;
 
   @override
   Future<void> onRequest(
@@ -47,21 +48,42 @@ class AuthInterceptor extends Interceptor {
     }
 
     try {
-      final response = await _refreshDio.post<Map<String, dynamic>>(
-        '${AppConfig.apiBaseUrl}/auth/refresh',
-        data: {'refreshToken': refresh},
-      );
-      final data = response.data!;
-      await _tokenStorage.saveTokens(
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
-      );
+      await _refreshTokens(refresh);
       final retry = await _retry(err.requestOptions);
       handler.resolve(retry);
     } on DioException catch (retryErr) {
       _onUnauthorized?.call();
       handler.next(retryErr);
     }
+  }
+
+  Future<void> _refreshTokens(String refresh) async {
+    if (_refreshInFlight != null) {
+      await _refreshInFlight;
+      return;
+    }
+
+    final refreshFuture = _performRefresh(refresh);
+    _refreshInFlight = refreshFuture;
+    try {
+      await refreshFuture;
+    } finally {
+      if (identical(_refreshInFlight, refreshFuture)) {
+        _refreshInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _performRefresh(String refresh) async {
+    final response = await _refreshDio.post<Map<String, dynamic>>(
+      '${AppConfig.apiBaseUrl}/auth/refresh',
+      data: {'refreshToken': refresh},
+    );
+    final data = response.data!;
+    await _tokenStorage.saveTokens(
+      accessToken: data['accessToken'] as String,
+      refreshToken: data['refreshToken'] as String,
+    );
   }
 
   Future<Response<dynamic>> _retry(RequestOptions options) async {

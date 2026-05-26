@@ -1,7 +1,9 @@
 import 'package:cursimob/app/connectivity_provider.dart';
 import 'package:cursimob/app/localization.dart';
+import 'package:cursimob/app/providers.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/features/chat/domain/composer_attachments.dart';
+import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
 import 'package:cursimob/features/chat/presentation/chat_inline_banner.dart';
@@ -35,6 +37,8 @@ class ChatScreen extends ConsumerWidget {
     final state = ref.watch(chatControllerProvider(agentId));
     final controller = ref.read(chatControllerProvider(agentId).notifier);
     final online = ref.watch(connectivityOnlineProvider).valueOrNull ?? true;
+    final availableSkills =
+        ref.watch(composerSkillsProvider).valueOrNull ?? composerSkills;
     final selectedModel = _modelForId(state.models, state.selectedModelId);
     final modelParamLabels = modelParamDisplayLabels(
       selectedModel,
@@ -148,6 +152,8 @@ class ChatScreen extends ConsumerWidget {
               content: Text(
                 state.errorCode == 'agent_not_found'
                     ? l10n.errorAgentNotFound
+                    : state.errorCode == 'session_expired'
+                    ? l10n.sessionExpired
                     : state.errorMessage!,
               ),
               actions: [
@@ -172,24 +178,27 @@ class ChatScreen extends ConsumerWidget {
               ],
             ),
           Expanded(
-            child: ChatMessageList(
-              turns: state.turns,
-              userPrompt: state.userPrompt,
-              assistantText: state.assistantText,
-              toolCalls: state.toolCalls,
-              thinkingText: state.thinkingText,
-              thinkingCompleted: state.thinkingCompleted,
-              thinkingDurationMs: state.thinkingDurationMs,
-              activityExpanded: state.isBusy,
-              isBusy: state.isBusy,
-            ),
+            child: state.isInitializing
+                ? const Center(child: CircularProgressIndicator())
+                : ChatMessageList(
+                    turns: state.turns,
+                    userPrompt: state.userPrompt,
+                    assistantText: state.assistantText,
+                    toolCalls: state.toolCalls,
+                    thinkingText: state.thinkingText,
+                    thinkingCompleted: state.thinkingCompleted,
+                    thinkingDurationMs: state.thinkingDurationMs,
+                    activityExpanded: state.isBusy,
+                    isBusy: state.isBusy,
+                  ),
           ),
           ChatComposer(
-            enabled: !state.isBusy,
+            enabled: !state.isBusy && online,
             isBusy: state.isBusy,
             mode: ComposerInteractionMode.fromApi(state.mode),
             images: state.pendingImages,
             selectedSkills: state.selectedSkills,
+            availableSkills: availableSkills,
             onModeSelected: controller.setInteractionMode,
             onPickImages: controller.pickImages,
             onRemoveImage: controller.removePendingImage,

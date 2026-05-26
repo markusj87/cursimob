@@ -119,7 +119,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       context.go('/sessions');
       return;
     }
-    setState(() => _step--);
+    final previousStep = _step - 1;
+    final patch = await ref
+        .read(authRepositoryProvider)
+        .patchMe({'onboardingStep': previousStep});
+    if (!mounted) return;
+    if (patch.isErr) {
+      setState(() {
+        _errorMessage = patch.errorOrNull != null
+            ? localizedErrorMessage(context, patch.errorOrNull!)
+            : context.l10n.errorGeneric;
+      });
+      return;
+    }
+    setState(() {
+      _step = previousStep;
+      _errorMessage = null;
+    });
+    ref.invalidate(userProfileProvider);
   }
 
   @override

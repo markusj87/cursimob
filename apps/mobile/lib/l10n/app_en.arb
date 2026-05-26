@@ -225,5 +225,19 @@
   "legalLoadFailed": "Could not load this document",
   "viewAll": "View all",
   "agentsRecent": "Recent",
-  "agentsAll": "All sessions"
+  "agentsAll": "All sessions",
+  "sessionExpired": "Session expired. Please log in again.",
+  "messageCopied": "Message copied to clipboard",
+  "settingsCursimobAccount": "cursimob account",
+  "settingsVersionFooter": "{appName} · v{version}",
+  "@settingsVersionFooter": {
+    "placeholders": {
+      "appName": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
+  "archiveSession": "Archive session",
+  "archiveSessionTitle": "Archive this session?",
+  "archiveSessionBody": "This removes the session from your list. You can start a new one anytime.",
+  "archiveSessionConfirm": "Archive"
 }

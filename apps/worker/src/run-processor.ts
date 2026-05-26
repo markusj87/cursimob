@@ -9,19 +9,19 @@ import type { CryptoService, StartRunJob } from "@cursimob/shared";
 import { ok } from "@cursimob/shared";
 import { uuidv7 } from "uuidv7";
 import { mapSdkTerminalStatus } from "./status-utils.js";
+import { allocateRunEventSeq } from "./run-event-seq.js";
+import { log } from "./logger.js";
+import {
+  shouldDeferStartWithoutCursorRunId,
+  shouldResumeExistingRun,
+  shouldSkipTerminalRun,
+} from "./run-processor-guards.js";
 
-/** Whether a run has reached a terminal DB status and needs no further work. */
-export function shouldSkipTerminalRun(status: string): boolean {
-  return status === "done" || status === "error";
-}
-
-/** Whether an in-flight run should be resumed from Cursor instead of started fresh. */
-export function shouldResumeExistingRun(run: {
-  status: string;
-  cursorRunId: string | null;
-}): boolean {
-  return run.cursorRunId != null && run.status === "running";
-}
+export {
+  shouldDeferStartWithoutCursorRunId,
+  shouldResumeExistingRun,
+  shouldSkipTerminalRun,
+} from "./run-processor-guards.js";
 
 /** Executes a single run job via CursorService and persists events. */
 export async function processRunJob(
@@ -31,6 +31,12 @@ export async function processRunJob(
   cursor: CursorService,
   job: StartRunJob,
 ): Promise<void> {
+  if (job.requestId) {
+    log("info", "Processing run job", {
+      runId: job.runId,
+      requestId: job.requestId,
+    });
+  }
   const run = await db.query.runs.findFirst({
     where: eq(runs.id, job.runId),
   });
@@ -55,7 +61,15 @@ export async function processRunJob(
       return;
     }
     const sdkResult = await cursor.withUserKey(db, run.userId, async (apiKey) => {
-      return cursor.getRun(apiKey, agent.cursorAgentId, run.cursorRunId!);
+      const result = await cursor.getRun(
+        apiKey,
+        agent.cursorAgentId,
+        run.cursorRunId!,
+      );
+      if (!result.ok) {
+        throw result.error;
+      }
+      return result.value;
     });
     if (!sdkResult.ok) {
       await markError(
@@ -64,24 +78,11 @@ export async function processRunJob(
         job.runId,
         sdkResult.error.code,
         sdkResult.error.message,
-        await nextSeq(db, job.runId),
         sdkResult.error.details,
       );
       return;
     }
-    if (!sdkResult.value.ok) {
-      await markError(
-        db,
-        redis,
-        job.runId,
-        sdkResult.value.error.code,
-        sdkResult.value.error.message,
-        await nextSeq(db, job.runId),
-        sdkResult.value.error.details,
-      );
-      return;
-    }
-    const mapped = mapSdkTerminalStatus(sdkResult.value.value.status);
+    const mapped = mapSdkTerminalStatus(sdkResult.value.status);
     if (mapped) {
       if (mapped === "cancelled") {
         await finalizeCancelled(db, redis, job.runId, run.mode);
@@ -99,7 +100,14 @@ export async function processRunJob(
     return;
   }
 
-  let seq = await nextSeq(db, job.runId);
+  if (shouldDeferStartWithoutCursorRunId(run)) {
+    log("warn", "Deferring startRun until cursorRunId is persisted", {
+      runId: job.runId,
+      status: run.status,
+    });
+    return;
+  }
+
   let cancelRequested = false;
   const cancelSub = redis.duplicate();
   cancelSub.on("error", () => {
@@ -129,7 +137,7 @@ export async function processRunJob(
     }
 
     const persist = async (event: RunEvent): Promise<void> => {
-      seq += 1;
+      const seq = await allocateRunEventSeq(db, job.runId);
       await db.insert(runEvents).values({
         runId: job.runId,
         seq,
@@ -162,7 +170,6 @@ export async function processRunJob(
         job.runId,
         "not_found",
         "Agent not found",
-        seq,
       );
       return;
     }
@@ -175,7 +182,7 @@ export async function processRunJob(
         model: run.model ?? undefined,
         params: run.params ?? undefined,
         mode: run.mode as "agent" | "plan" | "ask" | "debug",
-        images: job.images,
+        images: run.runInput?.images,
         skills: run.runInput?.skills,
         onEvent: persist,
         onCursorRunId: async (cursorRunId) => {
@@ -221,7 +228,6 @@ export async function processRunJob(
         job.runId,
         keyResult.error.code,
         keyResult.error.message,
-        seq,
         keyResult.error.details,
       );
       return;
@@ -266,7 +272,6 @@ export async function processRunJob(
       job.runId,
       appError.code ?? "internal_error",
       appError.message ?? "Run failed unexpectedly",
-      seq,
       appError.details,
     );
   } finally {
@@ -377,7 +382,7 @@ async function publishStatusEvent(
   state: "done" | "error" | "running",
   mode: string,
 ): Promise<void> {
-  const seq = (await nextSeq(db, runId)) + 1;
+  const seq = await allocateRunEventSeq(db, runId);
   const event: RunEvent = {
     type: "status",
     state,
@@ -395,14 +400,6 @@ async function publishStatusEvent(
   );
 }
 
-async function nextSeq(db: Database, runId: string): Promise<number> {
-  const rows = await db.query.runEvents.findMany({
-    where: eq(runEvents.runId, runId),
-    orderBy: (e, { desc }) => [desc(e.seq)],
-    limit: 1,
-  });
-  return rows[0]?.seq ?? 0;
-}
 
 async function markError(
   db: Database,
@@ -410,7 +407,6 @@ async function markError(
   runId: string,
   code: string,
   message: string,
-  currentSeq: number,
   details?: Record<string, unknown>,
 ): Promise<void> {
   await db
@@ -433,7 +429,7 @@ async function markError(
     provider: details?.["provider"] as string | undefined,
     helpUrl: details?.["helpUrl"] as string | undefined,
   };
-  const seq = currentSeq + 1;
+  const seq = await allocateRunEventSeq(db, runId);
   await db.insert(runEvents).values({
     runId,
     seq,

@@ -90,7 +90,10 @@ export async function registerReposRoutes(
 
   app.get(
     "/v1/me/repos/branches",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+    },
     async (request, reply) => {
       if (!request.userId) {
         return;

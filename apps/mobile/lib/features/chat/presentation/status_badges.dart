@@ -4,6 +4,7 @@ import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/pill.dart';
 import 'package:cursimob/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class ChatStatusBadges extends StatelessWidget {
   const ChatStatusBadges({
@@ -22,6 +23,7 @@ class ChatStatusBadges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final formatter = NumberFormat.decimalPattern();
     return Wrap(
       spacing: AppTokens.spacingSm,
       runSpacing: AppTokens.spacingSm,
@@ -38,9 +40,9 @@ class ChatStatusBadges extends StatelessWidget {
             tone: PillTone.info,
           ),
         if (tokensIn != null)
-          Pill(label: '↓ $tokensIn', tone: PillTone.neutral),
+          Pill(label: '↓ ${formatter.format(tokensIn)}', tone: PillTone.neutral),
         if (tokensOut != null)
-          Pill(label: '↑ $tokensOut', tone: PillTone.neutral),
+          Pill(label: '↑ ${formatter.format(tokensOut)}', tone: PillTone.neutral),
       ],
     );
   }

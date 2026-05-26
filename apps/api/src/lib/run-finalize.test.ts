@@ -21,11 +21,7 @@ describe("finalizeCancelledRun", () => {
             inserts.push(row);
           },
         }),
-        query: {
-          runEvents: {
-            findMany: async () => [{ seq: 2 }],
-          },
-        },
+        execute: async () => ({ rows: [{ next_seq: 3 }] }),
       },
       publisher: {
         publish: async (_runId: string, payload: unknown) => {

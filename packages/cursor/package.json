@@ -14,11 +14,15 @@
     "drizzle-orm": "^0.43.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.28.0",
+    "eslint": "^9.28.0",
     "typescript": "^5.8.3",
+    "typescript-eslint": "^8.33.0",
     "vitest": "^3.1.4"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run",
+    "lint": "eslint src"
   }
 }

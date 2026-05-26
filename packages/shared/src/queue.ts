@@ -8,10 +8,10 @@ export interface RunImagePayload {
   mimeType: string;
 }
 
-/** Job payload — run metadata from Postgres; images stay ephemeral in the queue. */
+/** Job payload — run metadata lives in Postgres; queue carries runId and trace context. */
 export interface StartRunJob {
   runId: string;
-  images?: RunImagePayload[];
+  requestId?: string;
 }
 
 /** BullMQ queue for run orchestration. */
@@ -22,6 +22,7 @@ export function createRunQueue(
   return new Queue<StartRunJob>(RUNS_QUEUE, {
     connection: tls ? { url: redisUrl, tls } : { url: redisUrl },
     defaultJobOptions: {
+      // jobId = runId gives at-most-once enqueue per run; worker must tolerate retries
       attempts: 3,
       backoff: { type: "exponential", delay: 2000 },
       removeOnComplete: 100,

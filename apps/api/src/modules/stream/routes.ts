@@ -1,11 +1,15 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AppDeps } from "../../app.js";
-import { and, eq, gt } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { runEvents, runs } from "../../db/schema.js";
 import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import { extractBearerToken, verifyAccessToken } from "../../lib/jwt.js";
 import { createRedisSubscriber, closeRedisSubscriber } from "../../lib/redis.js";
-import { afterSeqQuerySchema, uuidParamSchema } from "../../lib/route-params.js";
+import {
+  authorizeStreamRun,
+  filterReplayEvents,
+  parseStreamRequest,
+} from "./validate.js";
 
 /** WebSocket streaming with Postgres replay and Redis live fan-out. */
 export async function registerStreamRoutes(
@@ -40,15 +44,9 @@ async function handleStream(
   deps: AppDeps,
 ): Promise<void> {
   try {
-    const params = uuidParamSchema.safeParse(request.params);
-    if (!params.success) {
-      socket.send(JSON.stringify({ error: "validation_error" }));
-      socket.close();
-      return;
-    }
-    const query = afterSeqQuerySchema.safeParse(request.query);
-    if (!query.success) {
-      socket.send(JSON.stringify({ error: "validation_error" }));
+    const parsed = parseStreamRequest(request.params, request.query);
+    if (typeof parsed === "string") {
+      socket.send(JSON.stringify({ error: parsed }));
       socket.close();
       return;
     }
@@ -65,22 +63,21 @@ async function handleStream(
     }
 
     const decoded = verifyAccessToken(rawToken, deps.config.JWT_SECRET);
-    const runId = params.data.id;
-    const afterSeq = query.data.afterSeq ?? 0;
     const run = await deps.db.query.runs.findFirst({
-      where: and(eq(runs.id, runId), eq(runs.userId, decoded.sub)),
+      where: eq(runs.id, parsed.runId),
     });
-    if (!run) {
-      socket.send(JSON.stringify({ error: "forbidden" }));
+    const ownershipError = authorizeStreamRun(decoded.sub, run);
+    if (ownershipError) {
+      socket.send(JSON.stringify({ error: ownershipError }));
       socket.close();
       return;
     }
 
     const backlog = await deps.db.query.runEvents.findMany({
-      where: and(eq(runEvents.runId, runId), gt(runEvents.seq, afterSeq)),
+      where: eq(runEvents.runId, parsed.runId),
       orderBy: [runEvents.seq],
     });
-    for (const item of backlog) {
+    for (const item of filterReplayEvents(backlog, parsed.afterSeq)) {
       const envelope = runEventEnvelopeSchema.parse({
         seq: item.seq,
         event: item.payload,
@@ -89,7 +86,7 @@ async function handleStream(
     }
 
     const subscriber = createRedisSubscriber(deps.redis, request.log);
-    const channel = deps.publisher.channel(runId);
+    const channel = deps.publisher.channel(parsed.runId);
     await subscriber.subscribe(channel);
     subscriber.on("message", (_ch: string, message: string) => {
       try {

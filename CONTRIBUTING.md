@@ -25,6 +25,30 @@ just test
 cd apps/mobile && flutter analyze && flutter test
 ```
 
+## Integration tests (API)
+
+Integration tests live under `apps/api/src/integration/` and run when `INTEGRATION_TEST=1`.
+
+**Local (Docker Postgres + Redis):**
+
+```bash
+docker compose -f tooling/docker/compose.yml up -d
+cd apps/api && pnpm db:migrate
+
+export INTEGRATION_TEST=1
+export DATABASE_URL=postgresql://cursimob:cursimob@localhost:5432/cursimob
+export REDIS_URL=redis://localhost:6379
+export JWT_SECRET=integration-test-jwt-secret-32-bytes!!
+export KEY_ENCRYPTION_KEY=dev-master-key-32-bytes-minimum!
+export NODE_ENV=test
+
+pnpm --filter @cursimob/api test
+```
+
+On Windows PowerShell, set the same variables with `$env:NAME = "value"` before running the test command.
+
+CI applies every file in `apps/api/drizzle/*.sql` before integration tests — keep new migrations in that folder.
+
 ## Pull requests
 
 - Keep vertical slices reviewable.

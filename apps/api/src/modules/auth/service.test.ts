@@ -17,6 +17,21 @@ function createMockDb() {
   const insert = vi.fn().mockReturnValue({ values: insertValues });
   const deleteWhere = vi.fn().mockResolvedValue(undefined);
   const deleteFn = vi.fn().mockReturnValue({ where: deleteWhere });
+  const execute = vi.fn();
+
+  const tx = {
+    query: {
+      refreshTokens: { findFirst: refreshFindFirst },
+      users: { findFirst: usersFindFirst },
+    },
+    update,
+    insert,
+    execute,
+  };
+
+  const transaction = vi.fn(
+    async (fn: (inner: typeof tx) => Promise<unknown>) => fn(tx),
+  );
 
   const db = {
     query: {
@@ -26,10 +41,13 @@ function createMockDb() {
     update,
     insert,
     delete: deleteFn,
+    execute,
+    transaction,
   } as unknown as Database;
 
   return {
     db,
+    tx,
     refreshFindFirst,
     usersFindFirst,
     update,
@@ -38,6 +56,8 @@ function createMockDb() {
     insertValues,
     deleteFn,
     deleteWhere,
+    execute,
+    transaction,
   };
 }
 
@@ -47,35 +67,43 @@ describe("AuthService.rotateRefresh", () => {
   });
 
   it("returns null for unknown refresh tokens", async () => {
-    const { db, refreshFindFirst } = createMockDb();
-    refreshFindFirst.mockResolvedValue(undefined);
+    const { db, execute, transaction } = createMockDb();
+    execute.mockResolvedValue({ rows: [] });
     const service = new AuthService(db, mockConfig);
     const result = await service.rotateRefresh({ refreshToken: "missing" });
     expect(result).toBeNull();
+    expect(transaction).toHaveBeenCalled();
   });
 
   it("revokes all sessions when a revoked token is reused", async () => {
-    const { db, refreshFindFirst } = createMockDb();
-    refreshFindFirst.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      revokedAt: new Date(),
-      expiresAt: new Date(Date.now() + 60_000),
+    const { db, execute, update } = createMockDb();
+    execute.mockResolvedValue({
+      rows: [
+        {
+          id: "token-1",
+          user_id: "user-1",
+          revoked_at: new Date(),
+          expires_at: new Date(Date.now() + 60_000),
+        },
+      ],
     });
     const service = new AuthService(db, mockConfig);
-    const revokeAll = vi.spyOn(service, "revokeAll").mockResolvedValue();
     const result = await service.rotateRefresh({ refreshToken: "reused" });
     expect(result).toBeNull();
-    expect(revokeAll).toHaveBeenCalledWith("user-1");
+    expect(update).toHaveBeenCalled();
   });
 
   it("returns null for expired refresh tokens", async () => {
-    const { db, refreshFindFirst } = createMockDb();
-    refreshFindFirst.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      revokedAt: null,
-      expiresAt: new Date(Date.now() - 60_000),
+    const { db, execute } = createMockDb();
+    execute.mockResolvedValue({
+      rows: [
+        {
+          id: "token-1",
+          user_id: "user-1",
+          revoked_at: null,
+          expires_at: new Date(Date.now() - 60_000),
+        },
+      ],
     });
     const service = new AuthService(db, mockConfig);
     const result = await service.rotateRefresh({ refreshToken: "expired" });
@@ -83,13 +111,16 @@ describe("AuthService.rotateRefresh", () => {
   });
 
   it("rotates valid refresh tokens", async () => {
-    const { db, refreshFindFirst, usersFindFirst, insertValues } =
-      createMockDb();
-    refreshFindFirst.mockResolvedValue({
-      id: "token-1",
-      userId: "user-1",
-      revokedAt: null,
-      expiresAt: new Date(Date.now() + 60_000),
+    const { db, execute, usersFindFirst, insertValues } = createMockDb();
+    execute.mockResolvedValue({
+      rows: [
+        {
+          id: "token-1",
+          user_id: "user-1",
+          revoked_at: null,
+          expires_at: new Date(Date.now() + 60_000),
+        },
+      ],
     });
     usersFindFirst.mockResolvedValue({
       id: "user-1",

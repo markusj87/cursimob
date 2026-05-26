@@ -1,3 +1,5 @@
+import { redactForLog } from "@cursimob/shared";
+
 type LogLevel = "info" | "warn" | "error";
 
 /** Structured JSON logs for worker processes. */
@@ -11,7 +13,7 @@ export function log(
     msg: message,
     service: "cursimob-worker",
     ts: new Date().toISOString(),
-    ...fields,
+    ...(fields ? (redactForLog(fields) as Record<string, unknown>) : {}),
   });
   if (level === "error") {
     console.error(line);

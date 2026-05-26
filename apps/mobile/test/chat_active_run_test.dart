@@ -5,19 +5,53 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('findActiveAgentRun returns newest in-flight run', () {
     expect(
-      findActiveAgentRun(const [
-        AgentRunSummary(id: 'done-1', status: 'done'),
-        AgentRunSummary(id: 'run-1', status: 'running'),
+      findActiveAgentRun([
+        AgentRunSummary(
+          id: 'done-1',
+          status: 'done',
+          createdAt: DateTime(2024, 1, 1),
+        ),
+        AgentRunSummary(
+          id: 'run-1',
+          status: 'running',
+          createdAt: DateTime(2024, 1, 2),
+        ),
       ])?.id,
       'run-1',
     );
   });
 
+  test('findActiveAgentRun prefers newest when multiple active', () {
+    expect(
+      findActiveAgentRun([
+        AgentRunSummary(
+          id: 'run-old',
+          status: 'running',
+          createdAt: DateTime(2024, 1, 1),
+        ),
+        AgentRunSummary(
+          id: 'run-new',
+          status: 'queued',
+          createdAt: DateTime(2024, 1, 3),
+        ),
+      ])?.id,
+      'run-new',
+    );
+  });
+
   test('findActiveAgentRun ignores completed runs', () {
     expect(
-      findActiveAgentRun(const [
-        AgentRunSummary(id: 'done-1', status: 'done'),
-        AgentRunSummary(id: 'done-2', status: 'error'),
+      findActiveAgentRun([
+        AgentRunSummary(
+          id: 'done-1',
+          status: 'done',
+          createdAt: DateTime(2024, 1, 1),
+        ),
+        AgentRunSummary(
+          id: 'done-2',
+          status: 'error',
+          createdAt: DateTime(2024, 1, 2),
+        ),
       ]),
       isNull,
     );

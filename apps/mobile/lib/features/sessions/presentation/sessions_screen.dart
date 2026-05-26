@@ -176,7 +176,14 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: AppTokens.spacingMd),
                       itemBuilder: (context, index) {
-                        return _SessionCard(agent: filtered[index]);
+                        return _SessionCard(
+                          agent: filtered[index],
+                          onArchive: () => _archiveSession(
+                            context,
+                            ref,
+                            filtered[index].id,
+                          ),
+                        );
                       },
                     ),
                   );
@@ -229,15 +236,54 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       showAppErrorSnackBar(context, error);
     }
   }
+
+  Future<void> _archiveSession(
+    BuildContext context,
+    WidgetRef ref,
+    String agentId,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.archiveSessionTitle),
+        content: Text(l10n.archiveSessionBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.archiveSessionConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final result = await ref.read(agentsRepositoryProvider).archiveAgent(agentId);
+    if (!context.mounted) return;
+    if (result.isOk) {
+      ref.invalidate(agentsListProvider);
+      return;
+    }
+    final error = result.errorOrNull;
+    if (error != null) {
+      showAppErrorSnackBar(context, error);
+    }
+  }
 }
 
 class _SessionCard extends StatelessWidget {
-  const _SessionCard({required this.agent});
+  const _SessionCard({required this.agent, required this.onArchive});
 
   final Agent agent;
+  final VoidCallback onArchive;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final ext = AppThemeExtension.of(context);
 
@@ -294,16 +340,27 @@ class _SessionCard extends StatelessWidget {
               ],
             ),
           ),
-          Icon(
-            Icons.chevron_right_rounded,
-            size: 20,
-            color: ext.textMuted,
+          PopupMenuButton<_SessionMenuAction>(
+            tooltip: l10n.archiveSession,
+            onSelected: (action) {
+              if (action == _SessionMenuAction.archive) {
+                onArchive();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _SessionMenuAction.archive,
+                child: Text(l10n.archiveSession),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 }
+
+enum _SessionMenuAction { archive }
 
 class _CircleIconButton extends StatelessWidget {
   const _CircleIconButton({

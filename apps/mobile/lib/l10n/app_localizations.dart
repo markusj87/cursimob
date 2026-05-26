@@ -1111,6 +1111,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All sessions'**
   String get agentsAll;
+
+  /// No description provided for @sessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired. Please log in again.'**
+  String get sessionExpired;
+
+  /// No description provided for @messageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Message copied to clipboard'**
+  String get messageCopied;
+
+  /// No description provided for @settingsCursimobAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'cursimob account'**
+  String get settingsCursimobAccount;
+
+  /// No description provided for @settingsVersionFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} · v{version}'**
+  String settingsVersionFooter(String appName, String version);
+
+  /// No description provided for @archiveSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive session'**
+  String get archiveSession;
+
+  /// No description provided for @archiveSessionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this session?'**
+  String get archiveSessionTitle;
+
+  /// No description provided for @archiveSessionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the session from your list. You can start a new one anytime.'**
+  String get archiveSessionBody;
+
+  /// No description provided for @archiveSessionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archiveSessionConfirm;
 }
 
 class _AppLocalizationsDelegate

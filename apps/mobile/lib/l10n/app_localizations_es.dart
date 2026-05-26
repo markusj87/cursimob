@@ -554,4 +554,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get agentsAll => 'Todas las sesiones';
+
+  @override
+  String get sessionExpired =>
+      'La sesión ha caducado. Vuelve a iniciar sesión.';
+
+  @override
+  String get messageCopied => 'Mensaje copiado al portapapeles';
+
+  @override
+  String get settingsCursimobAccount => 'cuenta de cursimob';
+
+  @override
+  String settingsVersionFooter(String appName, String version) {
+    return '$appName · v$version';
+  }
+
+  @override
+  String get archiveSession => 'Archivar sesión';
+
+  @override
+  String get archiveSessionTitle => '¿Archivar esta sesión?';
+
+  @override
+  String get archiveSessionBody =>
+      'Esto la elimina de tu lista. Puedes iniciar una nueva cuando quieras.';
+
+  @override
+  String get archiveSessionConfirm => 'Archivar';
 }

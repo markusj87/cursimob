@@ -3,6 +3,7 @@ import 'package:cursimob/core/network/auth_interceptor.dart';
 import 'package:cursimob/core/result/app_error.dart';
 import 'package:cursimob/core/storage/token_storage.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 /// Configured Dio client for the cursimob API.
 class DioClient {
@@ -28,14 +29,16 @@ class DioClient {
         headers: {'Content-Type': 'application/json'},
       ),
     );
-    dio.interceptors.addAll([
+    dio.interceptors.add(
       AuthInterceptor(
         tokenStorage: tokenStorage,
         refreshDio: refreshDio,
         onUnauthorized: onUnauthorized,
       ),
-      LoggingInterceptor(),
-    ]);
+    );
+    if (kDebugMode) {
+      dio.interceptors.add(LoggingInterceptor());
+    }
     return dio;
   }
 

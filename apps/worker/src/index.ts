@@ -108,7 +108,7 @@ async function main(): Promise<void> {
 
   const shutdown = async (signal: string) => {
     log("info", "Shutting down worker", { signal });
-    await worker.close();
+    await worker.close(true);
     await health.close();
     await redis.quit();
     process.exit(0);

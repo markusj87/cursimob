@@ -7,14 +7,19 @@ import {
   type JwtPayload,
 } from "../../lib/auth-middleware.js";
 import { AuthService } from "./service.js";
-import { loginSchema, refreshSchema, registerSchema } from "./schema.js";
+import { createPasswordResetMailer } from "./password-reset-mailer.js";
+import { loginSchema, refreshSchema, registerSchema, forgotPasswordSchema, resetPasswordSchema } from "./schema.js";
 
 /** App-level account registration and session management. */
 export async function registerAuthRoutes(
   app: FastifyInstance,
   deps: AppDeps,
 ): Promise<void> {
-  const service = new AuthService(deps.db, deps.config);
+  const service = new AuthService(
+    deps.db,
+    deps.config,
+    deps.passwordResetMailer ?? createPasswordResetMailer(),
+  );
   const r = app.withTypeProvider<ZodTypeProvider>();
 
   r.post(
@@ -116,6 +121,45 @@ export async function registerAuthRoutes(
         refreshToken: rotated.newRefresh,
         expiresIn: deps.config.JWT_ACCESS_TTL_SECONDS,
       };
+    },
+  );
+
+  r.post(
+    "/v1/auth/forgot-password",
+    {
+      config: { rateLimit: { max: 5, timeWindow: "15 minutes" } },
+      schema: { body: forgotPasswordSchema },
+    },
+    async (request, reply) => {
+      await service.requestPasswordReset({
+        ...request.body,
+        ip: request.ip,
+        userAgent: request.headers["user-agent"],
+      });
+      return reply.status(202).send({ accepted: true });
+    },
+  );
+
+  r.post(
+    "/v1/auth/reset-password",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "15 minutes" } },
+      schema: { body: resetPasswordSchema },
+    },
+    async (request, reply) => {
+      const result = await service.resetPassword({
+        ...request.body,
+        ip: request.ip,
+        userAgent: request.headers["user-agent"],
+      });
+      if (!result.ok) {
+        return sendError(reply, 400, {
+          code: "validation_error",
+          message: "Invalid or expired reset token",
+          retryable: false,
+        });
+      }
+      return reply.status(204).send();
     },
   );
 

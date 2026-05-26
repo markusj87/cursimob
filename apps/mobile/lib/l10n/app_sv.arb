@@ -211,5 +211,19 @@
   "legalLoadFailed": "Kunde inte ladda dokumentet",
   "viewAll": "Visa alla",
   "agentsRecent": "Senaste",
-  "agentsAll": "Alla sessioner"
+  "agentsAll": "Alla sessioner",
+  "sessionExpired": "Sessionen har gått ut. Logga in igen.",
+  "messageCopied": "Meddelande kopierat till urklipp",
+  "settingsCursimobAccount": "cursimob-konto",
+  "settingsVersionFooter": "{appName} · v{version}",
+  "@settingsVersionFooter": {
+    "placeholders": {
+      "appName": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
+  "archiveSession": "Arkivera session",
+  "archiveSessionTitle": "Arkivera den här sessionen?",
+  "archiveSessionBody": "Detta tar bort sessionen från listan. Du kan starta en ny när som helst.",
+  "archiveSessionConfirm": "Arkivera"
 }

@@ -3,7 +3,6 @@ import 'package:cursimob/design/theme.dart';
 import 'package:cursimob/design/tokens.dart';
 import 'package:cursimob/design/widgets/pill.dart';
 import 'package:cursimob/features/chat/domain/composer_attachments.dart';
-import 'package:cursimob/features/chat/domain/composer_skills.dart';
 import 'package:cursimob/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -15,6 +14,7 @@ class ChatComposer extends StatefulWidget {
     required this.mode,
     required this.images,
     required this.selectedSkills,
+    required this.availableSkills,
     required this.onModeSelected,
     required this.onPickImages,
     required this.onRemoveImage,
@@ -28,6 +28,7 @@ class ChatComposer extends StatefulWidget {
   final ComposerInteractionMode mode;
   final List<ComposerImageAttachment> images;
   final List<ComposerSkill> selectedSkills;
+  final List<ComposerSkill> availableSkills;
   final ValueChanged<ComposerInteractionMode> onModeSelected;
   final VoidCallback onPickImages;
   final ValueChanged<int> onRemoveImage;
@@ -95,7 +96,7 @@ class _ChatComposerState extends State<ChatComposer> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppTokens.spacingSm),
-                  for (final skill in composerSkills)
+                  for (final skill in widget.availableSkills)
                     CheckboxListTile(
                       value: selected.any((item) => item.id == skill.id),
                       onChanged: widget.enabled
@@ -340,19 +341,28 @@ class _ChatComposerState extends State<ChatComposer> {
                         ),
                       ),
                       if (widget.isBusy)
-                        _RoundIcon(
-                          icon: Icons.stop_rounded,
-                          color: theme.colorScheme.error,
-                          onTap: widget.onStop,
+                        Semantics(
+                          button: true,
+                          label: l10n.stop,
+                          child: _RoundIcon(
+                            icon: Icons.stop_rounded,
+                            color: theme.colorScheme.error,
+                            onTap: widget.onStop,
+                          ),
                         )
                       else
-                        _RoundIcon(
-                          icon: Icons.arrow_upward_rounded,
-                          color: canSend
-                              ? theme.colorScheme.primary
-                              : ext.surfaceHigh,
-                          foreground: canSend ? Colors.white : ext.textMuted,
-                          onTap: canSend ? _submit : null,
+                        Semantics(
+                          button: true,
+                          label: l10n.send,
+                          enabled: canSend,
+                          child: _RoundIcon(
+                            icon: Icons.arrow_upward_rounded,
+                            color: canSend
+                                ? theme.colorScheme.primary
+                                : ext.surfaceHigh,
+                            foreground: canSend ? Colors.white : ext.textMuted,
+                            onTap: canSend ? _submit : null,
+                          ),
                         ),
                     ],
                   ),

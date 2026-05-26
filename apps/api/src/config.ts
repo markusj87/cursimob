@@ -39,6 +39,8 @@ const configSchema = z
       .transform((v) => v === "true"),
     RUN_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
     BODY_LIMIT_BYTES: z.coerce.number().int().min(1024).default(1_048_576),
+    APP_PUBLIC_URL: z.string().url().default("http://localhost:3000"),
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== "production") {
@@ -57,6 +59,17 @@ const configSchema = z
         message: "KEY_ENCRYPTION_KEY must be set in production",
         path: ["KEY_ENCRYPTION_KEY"],
       });
+    }
+    const origins = data.CORS_ORIGINS.split(",").map((o) => o.trim());
+    for (const origin of origins) {
+      if (origin.includes("*")) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "CORS_ORIGINS must not contain wildcards in production",
+          path: ["CORS_ORIGINS"],
+        });
+        break;
+      }
     }
   });
 

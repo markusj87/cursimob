@@ -550,4 +550,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get agentsAll => 'Alla sessioner';
+
+  @override
+  String get sessionExpired => 'Sessionen har gått ut. Logga in igen.';
+
+  @override
+  String get messageCopied => 'Meddelande kopierat till urklipp';
+
+  @override
+  String get settingsCursimobAccount => 'cursimob-konto';
+
+  @override
+  String settingsVersionFooter(String appName, String version) {
+    return '$appName · v$version';
+  }
+
+  @override
+  String get archiveSession => 'Arkivera session';
+
+  @override
+  String get archiveSessionTitle => 'Arkivera den här sessionen?';
+
+  @override
+  String get archiveSessionBody =>
+      'Detta tar bort sessionen från listan. Du kan starta en ny när som helst.';
+
+  @override
+  String get archiveSessionConfirm => 'Arkivera';
 }

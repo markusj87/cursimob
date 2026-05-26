@@ -20,11 +20,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @cursimob/contracts gen:check
+      - run: pnpm build
       - run: pnpm --filter @cursimob/api lint
       - run: pnpm --filter @cursimob/worker lint
       - run: pnpm --filter @cursimob/shared lint
+      - run: pnpm --filter @cursimob/contracts lint
+      - run: pnpm --filter @cursimob/cursor lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter @cursimob/worker test:coverage
       - run: pnpm check:file-length
 
   integration:
@@ -71,8 +75,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
-          psql "$DATABASE_URL" -f apps/api/drizzle/0000_init.sql
-          psql "$DATABASE_URL" -f apps/api/drizzle/0001_indexes.sql
+          for f in apps/api/drizzle/*.sql; do
+            psql "$DATABASE_URL" -f "$f"
+          done
+      - run: pnpm build
       - run: pnpm --filter @cursimob/api test
 
   flutter:

@@ -453,7 +453,7 @@ Wraps `@cursor/sdk` operations: create agent, list models/repos, start run, canc
 ### 1. Clone & install
 
 ```bash
-git clone https://github.com/your-org/cursimob.git
+git clone https://github.com/cursimob/cursimob.git
 cd cursimob
 pnpm install
 ```
@@ -582,6 +582,30 @@ Services: API (`3000`), worker health (`3001`), Postgres, Redis.
 **WebSocket auth:** use `Sec-WebSocket-Protocol: bearer.<accessToken>` — not query parameters.
 
 Self-hosters act as their own data controller — see [docs/legal/SELF_HOSTING.md](docs/legal/SELF_HOSTING.md).
+
+---
+
+## Operations runbook
+
+Short notes for operators self-hosting the API and worker.
+
+### Stale runs
+
+The worker runs `reconcileStaleRuns()` on startup and every **5 minutes**. It compares long-running Postgres rows (`queued`, `running`, `cancelling`) against Cursor `getRun()` status and finalizes rows that are terminal in Cursor but still open locally.
+
+If users report a stuck run:
+
+1. Confirm the worker process is healthy (`GET :3001/healthz` and `:3001/readyz`).
+2. Check worker logs for reconciliation errors.
+3. Inspect the run row in Postgres (`runs.status`, `cursor_run_id`, `finished_at`).
+4. Restart the worker to trigger an immediate reconciliation pass.
+5. If still stuck, cancel from the app or `POST /v1/runs/{id}/cancel` and verify the worker picks up the cancel signal.
+
+### Event retention purge
+
+The worker purges old `run_events` rows daily using `RUN_EVENTS_RETENTION_DAYS` (default **90**). Lower the env var to retain less history; raise it for longer replay windows (more storage).
+
+If purge jobs fail, check worker logs for `Run event retention purge failed`. Purge is best-effort and does not delete run summary rows in `runs` — only append-only event payloads.
 
 ---
 
