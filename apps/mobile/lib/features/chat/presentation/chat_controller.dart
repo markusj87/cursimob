@@ -337,6 +337,8 @@ class ChatController extends StateNotifier<ChatState> {
               errorMessage: null,
               errorCode: null,
             );
+          case StreamControlFrame():
+            break;
           case StreamClosedFrame():
             state = state.copyWith(
               isBusy: false,

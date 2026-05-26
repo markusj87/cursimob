@@ -1,6 +1,7 @@
 import 'package:cursimob/app/connectivity_provider.dart';
 import 'package:cursimob/app/localization.dart';
 import 'package:cursimob/design/tokens.dart';
+import 'package:cursimob/features/chat/domain/composer_attachments.dart';
 import 'package:cursimob/features/chat/domain/run_event.dart';
 import 'package:cursimob/features/chat/presentation/chat_composer.dart';
 import 'package:cursimob/features/chat/presentation/chat_inline_banner.dart';
