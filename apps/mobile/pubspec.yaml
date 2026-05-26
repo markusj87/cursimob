@@ -36,7 +36,7 @@ dev_dependencies:
   riverpod_generator: ^2.6.5
   freezed: ^3.0.6
   json_serializable: ^6.9.5
-  very_good_analysis: ^7.0.0
+  very_good_analysis: ^10.2.0
 
 flutter:
   uses-material-design: true
