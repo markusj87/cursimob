@@ -11,7 +11,7 @@
     "@cursimob/db": "workspace:*",
     "@cursimob/shared": "workspace:*",
     "@cursor/sdk": "^1.0.13",
-    "drizzle-orm": "^0.43.1"
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.28.0",
