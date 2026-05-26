@@ -105,4 +105,69 @@ class ChatRepository {
       return err(e);
     }
   }
+
+  Future<Result<List<ChatHistoryTurn>>> fetchAgentHistory(String agentId) async {
+    try {
+      final items = await _client.getJson(
+        '/agents/$agentId/history',
+        parser: (json) => (json['items'] as List<dynamic>)
+            .map((e) => ChatHistoryTurn.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+      return ok(items);
+    } on AppError catch (e) {
+      return err(e);
+    }
+  }
+}
+
+class ChatHistoryToolCall {
+  const ChatHistoryToolCall({
+    required this.id,
+    required this.name,
+    required this.summary,
+    required this.status,
+  });
+
+  factory ChatHistoryToolCall.fromJson(Map<String, dynamic> json) {
+    return ChatHistoryToolCall(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      summary: json['summary'] as String? ?? '',
+      status: json['status'] as String? ?? 'running',
+    );
+  }
+
+  final String id;
+  final String name;
+  final String summary;
+  final String status;
+}
+
+class ChatHistoryTurn {
+  const ChatHistoryTurn({
+    required this.userPrompt,
+    required this.assistantText,
+    required this.toolCalls,
+    required this.thinkingText,
+    this.thinkingDurationMs,
+  });
+
+  factory ChatHistoryTurn.fromJson(Map<String, dynamic> json) {
+    return ChatHistoryTurn(
+      userPrompt: json['userPrompt'] as String,
+      assistantText: json['assistantText'] as String? ?? '',
+      toolCalls: (json['toolCalls'] as List<dynamic>? ?? const [])
+          .map((e) => ChatHistoryToolCall.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      thinkingText: json['thinkingText'] as String? ?? '',
+      thinkingDurationMs: json['thinkingDurationMs'] as int?,
+    );
+  }
+
+  final String userPrompt;
+  final String assistantText;
+  final List<ChatHistoryToolCall> toolCalls;
+  final String thinkingText;
+  final int? thinkingDurationMs;
 }

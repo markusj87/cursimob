@@ -1,17 +1,23 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { RunEvent } from "@cursimob/contracts";
 import { normalizeUsageRecord, usageTokensFromRunEvent } from "@cursimob/shared";
 import type { AppDeps } from "../../app.js";
 import { requireAuth, sendError, newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
-import { agents, budgets, runEvents, runs } from "../../db/schema.js";
+import { agents, budgets, runs } from "../../db/schema.js";
 import { budgetSchema } from "../auth/schema.js";
 
 const USAGE_PERIOD_DAYS = 30;
 const DEFAULT_RECENT_RUNS_PAGE_SIZE = 10;
 const MAX_RECENT_RUNS_PAGE_SIZE = 50;
+
+interface UsageQuery {
+  runsPage?: string;
+  runsPageSize?: string;
+  recentRunsOnly?: string;
+}
 
 /** Usage aggregates and soft budget configuration. */
 export async function registerUsageRoutes(
@@ -22,30 +28,38 @@ export async function registerUsageRoutes(
 
   r.get(
     "/v1/me/usage",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    },
     async (request, _reply) => {
       if (!request.userId) {
         return;
       }
-      const query = request.query as {
-        runsPage?: string;
-        runsPageSize?: string;
-      };
+      const query = request.query as UsageQuery;
       const runsPage = parseNonNegativeInt(query.runsPage, 0);
       const runsPageSize = Math.min(
         MAX_RECENT_RUNS_PAGE_SIZE,
-        Math.max(1, parsePositiveInt(query.runsPageSize, DEFAULT_RECENT_RUNS_PAGE_SIZE)),
+        Math.max(
+          1,
+          parsePositiveInt(query.runsPageSize, DEFAULT_RECENT_RUNS_PAGE_SIZE),
+        ),
       );
+      const recentRunsOnly = parseBoolean(query.recentRunsOnly);
       return buildUsageDashboard(deps, request.userId, {
         runsPage,
         runsPageSize,
+        recentRunsOnly,
       });
     },
   );
 
   r.get(
     "/v1/agents/:id/usage",
-    { preHandler: requireAuth },
+    {
+      preHandler: requireAuth,
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+    },
     async (request, reply) => {
       if (!request.userId) {
         return;
@@ -159,6 +173,7 @@ async function buildUsageDashboard(
     agentId?: string;
     runsPage?: number;
     runsPageSize?: number;
+    recentRunsOnly?: boolean;
   } = {},
 ) {
   const runsPage = options.runsPage ?? 0;
@@ -168,52 +183,32 @@ async function buildUsageDashboard(
   const periodStart = new Date();
   periodStart.setDate(periodStart.getDate() - USAGE_PERIOD_DAYS);
 
-  const conditions = [
+  const periodConditions = [
     eq(runs.userId, userId),
     gte(runs.createdAt, periodStart),
   ];
   if (agentId) {
-    conditions.push(eq(runs.agentId, agentId));
+    periodConditions.push(eq(runs.agentId, agentId));
   }
-
-  const rows = await deps.db.query.runs.findMany({
-    where: and(...conditions),
-    orderBy: [desc(runs.createdAt)],
-  });
-
-  const usageByRunId = await resolveRunUsageMap(deps.db, rows);
-
-  let totalIn = 0;
-  let totalOut = 0;
-  let totalCostUsd = 0;
-  let hasCost = false;
-
-  for (const row of rows) {
-    const usage = usageByRunId.get(row.id);
-    if (usage) {
-      totalIn += usage.inputTokens;
-      totalOut += usage.outputTokens;
-    }
-    if (row.costUsd != null) {
-      hasCost = true;
-      totalCostUsd += Number(row.costUsd);
-    }
-  }
-
-  const budgetRow = await deps.db.query.budgets.findFirst({
-    where: and(
-      eq(budgets.userId, userId),
-      agentId ? eq(budgets.agentId, agentId) : isNull(budgets.agentId),
-      eq(budgets.period, "daily"),
-    ),
-  });
-
-  const budgetTokensUsed = budgetRow
-    ? sumTokensForBudgetWindow(rows, budgetRow.period, usageByRunId)
-    : 0;
+  const periodWhere = and(...periodConditions);
 
   const offset = runsPage * runsPageSize;
-  const pageRows = rows.slice(offset, offset + runsPageSize);
+  const pageRows = await deps.db.query.runs.findMany({
+    where: periodWhere,
+    orderBy: [desc(runs.createdAt)],
+    limit: runsPageSize,
+    offset,
+    columns: {
+      id: true,
+      createdAt: true,
+      status: true,
+      usage: true,
+      costUsd: true,
+      prompt: true,
+    },
+  });
+
+  const usageByRunId = await resolveRunUsageMap(deps.db, pageRows);
   const recentRuns = pageRows.map((row) => {
     const usage = usageByRunId.get(row.id);
     const tokensIn = usage?.inputTokens ?? 0;
@@ -230,6 +225,77 @@ async function buildUsageDashboard(
     };
   });
 
+  const countResult = await deps.db.execute(sql<{ run_count: number }>`
+    SELECT COUNT(*)::int AS run_count
+    FROM runs
+    WHERE ${periodWhere}
+  `);
+  const runCount = Number(countResult.rows[0]?.["run_count"] ?? 0);
+  const recentRunsHasMore = offset + pageRows.length < runCount;
+
+  if (options.recentRunsOnly) {
+    return {
+      periodDays: USAGE_PERIOD_DAYS,
+      periodStart: periodStart.toISOString(),
+      periodEnd: periodEnd.toISOString(),
+      totalTokensIn: 0,
+      totalTokensOut: 0,
+      totalTokens: 0,
+      totalCostUsd: null,
+      runCount,
+      recentRunsPage: runsPage,
+      recentRunsPageSize: runsPageSize,
+      recentRunsTotal: runCount,
+      recentRunsHasMore,
+      budget: null,
+      recentRuns,
+    };
+  }
+
+  const aggregates = await deps.db.execute<{
+    total_in: number;
+    total_out: number;
+    cost_count: number;
+    total_cost: string | number | null;
+  }>(sql`
+    SELECT
+      COALESCE(SUM(
+        COALESCE(
+          NULLIF((usage->>'inputTokens')::int, 0),
+          NULLIF((usage->>'tokensIn')::int, 0),
+          0
+        )
+      ), 0)::int AS total_in,
+      COALESCE(SUM(
+        COALESCE(
+          NULLIF((usage->>'outputTokens')::int, 0),
+          NULLIF((usage->>'tokensOut')::int, 0),
+          0
+        )
+      ), 0)::int AS total_out,
+      COUNT(cost_usd)::int AS cost_count,
+      COALESCE(SUM(cost_usd), 0) AS total_cost
+    FROM runs
+    WHERE ${periodWhere}
+  `);
+  const aggregateRow = aggregates.rows[0];
+  const totalIn = Number(aggregateRow?.total_in ?? 0);
+  const totalOut = Number(aggregateRow?.total_out ?? 0);
+  const hasCost = Number(aggregateRow?.cost_count ?? 0) > 0;
+  const totalCostUsd = hasCost ? Number(aggregateRow?.total_cost ?? 0) : null;
+
+  const budgetRow = await deps.db.query.budgets.findFirst({
+    where: and(
+      eq(budgets.userId, userId),
+      agentId ? eq(budgets.agentId, agentId) : isNull(budgets.agentId),
+      eq(budgets.period, "daily"),
+    ),
+  });
+
+  const budgetTokensUsed = budgetRow
+    ? await sumBudgetWindowTokens(deps, userId, agentId, budgetRow.period)
+    : 0;
+
   return {
     periodDays: USAGE_PERIOD_DAYS,
     periodStart: periodStart.toISOString(),
@@ -237,12 +303,12 @@ async function buildUsageDashboard(
     totalTokensIn: totalIn,
     totalTokensOut: totalOut,
     totalTokens: totalIn + totalOut,
-    totalCostUsd: hasCost ? roundUsd(totalCostUsd) : null,
-    runCount: rows.length,
+    totalCostUsd: hasCost ? roundUsd(totalCostUsd!) : null,
+    runCount,
     recentRunsPage: runsPage,
     recentRunsPageSize: runsPageSize,
-    recentRunsTotal: rows.length,
-    recentRunsHasMore: offset + pageRows.length < rows.length,
+    recentRunsTotal: runCount,
+    recentRunsHasMore,
     budget: budgetRow
       ? {
           ...formatBudget(budgetRow),
@@ -255,6 +321,47 @@ async function buildUsageDashboard(
       : null,
     recentRuns,
   };
+}
+
+async function sumBudgetWindowTokens(
+  deps: AppDeps,
+  userId: string,
+  agentId: string | undefined,
+  period: string,
+): Promise<number> {
+  const cutoff = new Date();
+  if (period === "daily") {
+    cutoff.setDate(cutoff.getDate() - 1);
+  } else {
+    cutoff.setDate(cutoff.getDate() - USAGE_PERIOD_DAYS);
+  }
+
+  const conditions = [
+    eq(runs.userId, userId),
+    gte(sql`COALESCE(${runs.finishedAt}, ${runs.createdAt})`, cutoff),
+  ];
+  if (agentId) {
+    conditions.push(eq(runs.agentId, agentId));
+  }
+
+  const result = await deps.db.execute<{ total_tokens: number }>(sql`
+    SELECT COALESCE(SUM(
+      COALESCE(
+        NULLIF((usage->>'inputTokens')::int, 0),
+        NULLIF((usage->>'tokensIn')::int, 0),
+        0
+      ) +
+      COALESCE(
+        NULLIF((usage->>'outputTokens')::int, 0),
+        NULLIF((usage->>'tokensOut')::int, 0),
+        0
+      )
+    ), 0)::int AS total_tokens
+    FROM runs
+    WHERE ${and(...conditions)}
+  `);
+
+  return Number(result.rows[0]?.total_tokens ?? 0);
 }
 
 async function resolveRunUsageMap(
@@ -277,21 +384,26 @@ async function resolveRunUsageMap(
     return map;
   }
 
-  const events = await db.query.runEvents.findMany({
-    where: and(
-      inArray(runEvents.runId, missingIds),
-      eq(runEvents.type, "usage"),
-    ),
-    orderBy: [desc(runEvents.seq)],
-  });
+  const events = await db.execute<{
+    run_id: string;
+    payload: RunEvent;
+  }>(sql`
+    SELECT DISTINCT ON (run_id)
+      run_id,
+      payload
+    FROM run_events
+    WHERE run_id IN (${sql.join(
+      missingIds.map((id) => sql`${id}`),
+      sql`, `,
+    )})
+      AND type = 'usage'
+    ORDER BY run_id, seq DESC
+  `);
 
-  for (const event of events) {
-    if (map.has(event.runId)) {
-      continue;
-    }
-    const normalized = usageTokensFromRunEvent(event.payload as RunEvent);
+  for (const event of events.rows) {
+    const normalized = usageTokensFromRunEvent(event.payload);
     if (normalized) {
-      map.set(event.runId, normalized);
+      map.set(event.run_id, normalized);
     }
   }
 
@@ -308,35 +420,12 @@ function parsePositiveInt(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function sumTokensForBudgetWindow(
-  rows: Array<{
-    id: string;
-    finishedAt: Date | null;
-    createdAt: Date;
-  }>,
-  period: string,
-  usageByRunId: Map<string, { inputTokens: number; outputTokens: number }>,
-): number {
-  const cutoff = new Date();
-  if (period === "daily") {
-    cutoff.setDate(cutoff.getDate() - 1);
-  } else {
-    cutoff.setDate(cutoff.getDate() - USAGE_PERIOD_DAYS);
+function parseBoolean(value: string | undefined): boolean {
+  if (!value) {
+    return false;
   }
-
-  let total = 0;
-  for (const row of rows) {
-    const anchor = row.finishedAt ?? row.createdAt;
-    if (anchor < cutoff) {
-      continue;
-    }
-    const usage = usageByRunId.get(row.id);
-    if (!usage) {
-      continue;
-    }
-    total += usage.inputTokens + usage.outputTokens;
-  }
-  return total;
+  const normalized = value.trim().toLowerCase();
+  return normalized === "1" || normalized === "true" || normalized === "yes";
 }
 
 function truncatePrompt(prompt: string): string {

@@ -127,6 +127,74 @@ class _ChatMessageListState extends State<ChatMessageList> {
     return hasContent;
   }
 
+  int get _trailingItemCount {
+    var count = 0;
+    if (widget.userPrompt != null && widget.userPrompt!.isNotEmpty) {
+      count += 1;
+    }
+    if (_shouldShowCurrentActivity) {
+      count += 1;
+    }
+    if (widget.isBusy &&
+        widget.assistantText.isEmpty &&
+        widget.thinkingText.isEmpty &&
+        widget.toolCalls.isEmpty) {
+      count += 1;
+    }
+    if (widget.assistantText.isNotEmpty) {
+      count += 1;
+    }
+    return count;
+  }
+
+  Widget? _buildTrailingItem(int trailingIndex) {
+    var cursor = 0;
+    if (widget.userPrompt != null && widget.userPrompt!.isNotEmpty) {
+      if (trailingIndex == cursor) {
+        return ChatFadeSlideIn(
+          enabled: widget.isBusy,
+          child: _UserBubble(text: widget.userPrompt!),
+        );
+      }
+      cursor += 1;
+    }
+    if (_shouldShowCurrentActivity) {
+      if (trailingIndex == cursor) {
+        return ChatActivityPanel(
+          thinkingText: widget.thinkingText,
+          thinkingCompleted: widget.thinkingCompleted,
+          thinkingDurationMs: widget.thinkingDurationMs,
+          toolCalls: widget.toolCalls,
+          expanded: widget.activityExpanded,
+          animateIn: widget.isBusy,
+        );
+      }
+      cursor += 1;
+    }
+    final showTypingIndicator = widget.isBusy &&
+        widget.assistantText.isEmpty &&
+        widget.thinkingText.isEmpty &&
+        widget.toolCalls.isEmpty;
+    if (showTypingIndicator) {
+      if (trailingIndex == cursor) {
+        return const ChatTypingIndicator();
+      }
+      cursor += 1;
+    }
+    if (widget.assistantText.isNotEmpty) {
+      if (trailingIndex == cursor) {
+        return ChatFadeSlideIn(
+          enabled: widget.isBusy,
+          child: _AssistantBubble(
+            text: widget.assistantText,
+            isStreaming: widget.isBusy,
+          ),
+        );
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasCurrent =
@@ -149,63 +217,53 @@ class _ChatMessageListState extends State<ChatMessageList> {
     final ext = theme.extension<AppThemeExtension>();
     final border = ext?.border ?? theme.colorScheme.outlineVariant;
 
-    final showTypingIndicator =
-        widget.isBusy &&
-        widget.assistantText.isEmpty &&
-        widget.thinkingText.isEmpty &&
-        widget.toolCalls.isEmpty;
-
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
         Semantics(
           liveRegion: true,
-          child: ListView(
+          child: CustomScrollView(
             controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(
-              AppTokens.spacingLg,
-              AppTokens.spacingMd,
-              AppTokens.spacingLg,
-              AppTokens.spacingLg,
-            ),
-            children: [
-              for (final turn in widget.turns) ...[
-                _UserBubble(text: turn.userPrompt),
-                if (turn.hasActivity)
-                  ChatActivityPanel(
-                    thinkingText: turn.thinkingText,
-                    thinkingCompleted: true,
-                    thinkingDurationMs: turn.thinkingDurationMs,
-                    toolCalls: turn.toolCalls,
-                    expanded: false,
-                  ),
-                if (turn.assistantText.isNotEmpty)
-                  _AssistantBubble(text: turn.assistantText),
-                const SizedBox(height: AppTokens.spacingMd),
-              ],
-              if (widget.userPrompt != null && widget.userPrompt!.isNotEmpty)
-                ChatFadeSlideIn(
-                  enabled: widget.isBusy,
-                  child: _UserBubble(text: widget.userPrompt!),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTokens.spacingLg,
+                  AppTokens.spacingMd,
+                  AppTokens.spacingLg,
+                  AppTokens.spacingLg,
                 ),
-              if (_shouldShowCurrentActivity)
-                ChatActivityPanel(
-                  thinkingText: widget.thinkingText,
-                  thinkingCompleted: widget.thinkingCompleted,
-                  thinkingDurationMs: widget.thinkingDurationMs,
-                  toolCalls: widget.toolCalls,
-                  expanded: widget.activityExpanded,
-                  animateIn: widget.isBusy,
-                ),
-              if (showTypingIndicator) const ChatTypingIndicator(),
-              if (widget.assistantText.isNotEmpty)
-                ChatFadeSlideIn(
-                  enabled: widget.isBusy,
-                  child: _AssistantBubble(
-                    text: widget.assistantText,
-                    isStreaming: widget.isBusy,
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      if (index < widget.turns.length) {
+                        final turn = widget.turns[index];
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _UserBubble(text: turn.userPrompt),
+                            if (turn.hasActivity)
+                              ChatActivityPanel(
+                                thinkingText: turn.thinkingText,
+                                thinkingCompleted: true,
+                                thinkingDurationMs: turn.thinkingDurationMs,
+                                toolCalls: turn.toolCalls,
+                                expanded: false,
+                              ),
+                            if (turn.assistantText.isNotEmpty)
+                              _AssistantBubble(text: turn.assistantText),
+                            const SizedBox(height: AppTokens.spacingMd),
+                          ],
+                        );
+                      }
+
+                      final trailingIndex = index - widget.turns.length;
+                      return _buildTrailingItem(trailingIndex) ??
+                          const SizedBox.shrink();
+                    },
+                    childCount: widget.turns.length + _trailingItemCount,
                   ),
                 ),
+              ),
             ],
           ),
         ),

@@ -28,6 +28,7 @@ const workerConfigSchema = z
       .string()
       .min(32)
       .default(DEV_KEY_PLACEHOLDER),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
     HEALTH_PORT: z.coerce.number().int().min(1).default(3001),
     RUN_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),

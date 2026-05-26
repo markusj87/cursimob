@@ -215,6 +215,7 @@ class _UsageRecentRunsSectionState extends ConsumerState<UsageRecentRunsSection>
     final result = await ref.read(usageRepositoryProvider).getMyUsage(
           runsPage: _nextPage,
           runsPageSize: widget.pageSize,
+          recentRunsOnly: true,
         );
     if (!mounted) return;
     setState(() => _loadingMore = false);

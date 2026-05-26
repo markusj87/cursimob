@@ -6,11 +6,11 @@ import * as schema from "./schema.js";
 /** Shared Postgres pool factory. */
 export function createDb(
   connectionString: string,
-  options?: { ssl?: false | ConnectionOptions },
+  options?: { ssl?: false | ConnectionOptions; max?: number },
 ) {
   const pool = new pg.Pool({
     connectionString,
-    max: 10,
+    max: options?.max ?? 10,
     ssl: options?.ssl,
   });
   return drizzle(pool, { schema });

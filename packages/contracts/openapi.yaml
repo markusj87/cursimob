@@ -370,6 +370,34 @@ paths:
                 $ref: "#/components/schemas/Agent"
         default:
           $ref: "#/components/responses/ErrorResponse"
+  /agents/{id}/history:
+    get:
+      operationId: getAgentHistory
+      tags: [agents]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ChatHistoryTurn"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
   /agents/{id}/repair:
     post:
       operationId: repairAgent
@@ -580,6 +608,25 @@ paths:
       tags: [usage]
       security:
         - bearerAuth: []
+      parameters:
+        - name: runsPage
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: runsPageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - name: recentRunsOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: OK
@@ -934,6 +981,35 @@ components:
           type: string
           format: date-time
           nullable: true
+    ChatHistoryTurn:
+      type: object
+      required: [userPrompt, assistantText, toolCalls, thinkingText]
+      properties:
+        userPrompt:
+          type: string
+        assistantText:
+          type: string
+        toolCalls:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatHistoryToolCall"
+        thinkingText:
+          type: string
+        thinkingDurationMs:
+          type: integer
+          nullable: true
+    ChatHistoryToolCall:
+      type: object
+      required: [id, name, summary, status]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        summary:
+          type: string
+        status:
+          type: string
     StartRunRequest:
       type: object
       required: [prompt]

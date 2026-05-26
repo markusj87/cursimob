@@ -57,6 +57,7 @@ export async function buildApp(deps?: Partial<AppDeps>) {
     deps?.db ??
     createDb(config.DATABASE_URL, {
       ssl: databaseSslFromConfig(tlsEnv),
+      max: config.DATABASE_POOL_MAX,
     });
 
   const app = Fastify({

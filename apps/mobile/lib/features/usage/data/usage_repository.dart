@@ -165,6 +165,7 @@ class UsageRepository {
   Future<Result<UsageDashboard>> getMyUsage({
     int runsPage = 0,
     int runsPageSize = 10,
+    bool recentRunsOnly = false,
   }) async {
     try {
       final usage = await _client.getJson(
@@ -172,6 +173,7 @@ class UsageRepository {
         query: {
           'runsPage': runsPage,
           'runsPageSize': runsPageSize,
+          if (recentRunsOnly) 'recentRunsOnly': 'true',
         },
         parser: UsageDashboard.fromJson,
       );

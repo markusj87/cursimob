@@ -80,31 +80,7 @@ mixin ChatControllerStreaming on StateNotifier<ChatState> {
     final generation = ++streamGeneration;
     wsClient.disconnect();
 
-    final replay = await chatRepo.fetchEvents(
-      runId: runId,
-      afterSeq: state.lastSeq,
-    );
     if (generation != streamGeneration) return;
-    if (replay.isErr) {
-      state = state.copyWith(
-        isBusy: false,
-        errorMessage: replay.errorOrNull?.message,
-        status: 'error',
-      );
-      return;
-    }
-    for (final envelope in replay.valueOrNull!) {
-      state = state.copyWith(lastSeq: envelope.seq);
-      applyRunEventToState(envelope.event);
-    }
-
-    if (generation != streamGeneration) return;
-
-    if (state.status == 'done' || state.status == 'error') {
-      finalizeCompletedTurn();
-      state = state.copyWith(isBusy: false, streamDisconnected: false);
-      return;
-    }
 
     state = state.copyWith(isBusy: true);
 

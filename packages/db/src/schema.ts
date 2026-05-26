@@ -126,6 +126,7 @@ export const runs = pgTable(
     index("runs_agent_id_started_idx").on(t.agentId, t.startedAt),
     index("runs_agent_status_idx").on(t.agentId, t.status),
     index("runs_status_started_idx").on(t.status, t.startedAt),
+    index("runs_user_created_idx").on(t.userId, t.createdAt),
     uniqueIndex("runs_agent_idempotency_idx").on(
       t.agentId,
       t.idempotencyKey,
@@ -164,7 +165,7 @@ export const runEvents = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.runId, t.seq] })],
+  (t) => [primaryKey({ columns: [t.runId, t.seq] }), index("run_events_created_at_idx").on(t.createdAt), index("run_events_run_type_idx").on(t.runId, t.type)],
 );
 
 /** Optional soft spend/token ceilings. */
@@ -185,7 +186,7 @@ export const budgets = pgTable(
       .notNull()
       .defaultNow(),
   },
-  (t) => [index("budgets_user_id_idx").on(t.userId)],
+  (t) => [index("budgets_user_id_idx").on(t.userId), index("budgets_user_agent_period_idx").on(t.userId, t.agentId, t.period)],
 );
 
 /** Single-use password reset tokens stored as hashes only. */

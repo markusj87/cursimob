@@ -38,6 +38,7 @@ const configSchema = z
       .default("false")
       .transform((v) => v === "true"),
     RUN_EVENTS_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
     BODY_LIMIT_BYTES: z.coerce.number().int().min(1024).default(1_048_576),
     APP_PUBLIC_URL: z.string().url().default("http://localhost:3000"),
     PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),

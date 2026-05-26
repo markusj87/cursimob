@@ -4,12 +4,13 @@ import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import type { RunEvent } from "@cursimob/contracts";
 import { CursorService } from "@cursimob/cursor";
 import type { Database } from "@cursimob/db";
-import { agents, messages, runEvents, runs } from "@cursimob/db";
-import type { CryptoService, StartRunJob } from "@cursimob/shared";
-import { ok, usageTokensFromRunEvent } from "@cursimob/shared";
+import { agents, cursorKeys, messages, runEvents, runs } from "@cursimob/db";
+import type { CryptoService, Result, StartRunJob } from "@cursimob/shared";
+import { err, ok } from "@cursimob/shared";
 import { uuidv7 } from "uuidv7";
 import { mapSdkTerminalStatus } from "./status-utils.js";
 import { allocateRunEventSeq } from "./run-event-seq.js";
+import { RunEventBatcher } from "./run-event-batcher.js";
 import { log } from "./logger.js";
 import {
   shouldDeferStartWithoutCursorRunId,
@@ -53,7 +54,7 @@ export async function processRunJob(
     return;
   }
 
-  if (shouldResumeExistingRun(run)) {
+    if (shouldResumeExistingRun(run)) {
     const agent = await db.query.agents.findFirst({
       where: eq(agents.id, run.agentId),
     });
@@ -120,10 +121,16 @@ export async function processRunJob(
       cancelRequested = true;
     });
 
+    let lastCancelDbCheck = 0;
     const shouldCancel = async (): Promise<boolean> => {
       if (cancelRequested) {
         return true;
       }
+      const now = Date.now();
+      if (now - lastCancelDbCheck < 3_000) {
+        return false;
+      }
+      lastCancelDbCheck = now;
       const current = await db.query.runs.findFirst({
         where: eq(runs.id, job.runId),
         columns: { status: true },
@@ -136,149 +143,124 @@ export async function processRunJob(
       return;
     }
 
-    const persist = async (event: RunEvent): Promise<void> => {
-      const seq = await allocateRunEventSeq(db, job.runId);
-      await db.insert(runEvents).values({
-        runId: job.runId,
-        seq,
-        type: event.type,
-        payload: event,
+    const eventBatcher = new RunEventBatcher(db, redis, job.runId);
+    try {
+      const persist = async (event: RunEvent): Promise<void> => {
+        await eventBatcher.persist(event);
+      };
+
+      await db
+        .update(runs)
+        .set({ status: "running", startedAt: new Date() })
+        .where(eq(runs.id, job.runId));
+      await persist({
+        type: "status",
+        state: "running",
+        mode: run.mode as "agent" | "plan",
       });
-      await redis.publish(
-        `run:${job.runId}`,
-        JSON.stringify(runEventEnvelopeSchema.parse({ seq, event })),
-      );
-      if (event.type === "usage") {
-        const normalized = usageTokensFromRunEvent(event);
-        if (normalized) {
-          await db
-            .update(runs)
-            .set({
-              usage: {
-                inputTokens: normalized.inputTokens,
-                outputTokens: normalized.outputTokens,
-                ...(normalized.cacheReadTokens != null
-                  ? { cacheReadTokens: normalized.cacheReadTokens }
-                  : {}),
-                ...(normalized.cacheWriteTokens != null
-                  ? { cacheWriteTokens: normalized.cacheWriteTokens }
-                  : {}),
-              },
-            })
-            .where(eq(runs.id, job.runId));
+
+      const agent = await db.query.agents.findFirst({
+        where: eq(agents.id, run.agentId),
+      });
+      if (!agent) {
+        await markError(
+          db,
+          redis,
+          job.runId,
+          "not_found",
+          "Agent not found",
+        );
+        return;
+      }
+
+      const keyResult = await runWithUserApiKey(db, _crypto, run.userId, async (apiKey) => {
+        const result = await cursor.startRun({
+          apiKey,
+          cursorAgentId: agent.cursorAgentId,
+          prompt: run.prompt,
+          model: run.model ?? undefined,
+          params: run.params ?? undefined,
+          mode: run.mode as "agent" | "plan" | "ask" | "debug",
+          images: run.runInput?.images,
+          skills: run.runInput?.skills,
+          onEvent: persist,
+          onCursorRunId: async (cursorRunId) => {
+            await db
+              .update(runs)
+              .set({ cursorRunId })
+              .where(eq(runs.id, job.runId));
+          },
+          shouldCancel,
+          recreateAgentIfMissing: async () => {
+            const recreated = await cursor.createAgent({
+              apiKey,
+              title: agent.title,
+              repoUrl: agent.repoUrl,
+              baseBranch: agent.baseBranch,
+              defaultModel: agent.defaultModel,
+              defaultParams: agent.defaultParams ?? undefined,
+              defaultMode: agent.defaultMode as "agent" | "plan",
+            });
+            if (!recreated.ok) {
+              return recreated;
+            }
+            await db
+              .update(agents)
+              .set({ cursorAgentId: recreated.value.cursorAgentId })
+              .where(eq(agents.id, agent.id));
+            return ok({
+              cursorAgentId: recreated.value.cursorAgentId,
+              agent: recreated.value.agent,
+            });
+          },
+        });
+        if (!result.ok) {
+          throw result.error;
         }
-      }
-    };
-
-    await db
-      .update(runs)
-      .set({ status: "running", startedAt: new Date() })
-      .where(eq(runs.id, job.runId));
-    await persist({
-      type: "status",
-      state: "running",
-      mode: run.mode as "agent" | "plan",
-    });
-
-    const agent = await db.query.agents.findFirst({
-      where: eq(agents.id, run.agentId),
-    });
-    if (!agent) {
-      await markError(
-        db,
-        redis,
-        job.runId,
-        "not_found",
-        "Agent not found",
-      );
-      return;
-    }
-
-    const keyResult = await cursor.withUserKey(db, run.userId, async (apiKey) => {
-      const result = await cursor.startRun({
-        apiKey,
-        cursorAgentId: agent.cursorAgentId,
-        prompt: run.prompt,
-        model: run.model ?? undefined,
-        params: run.params ?? undefined,
-        mode: run.mode as "agent" | "plan" | "ask" | "debug",
-        images: run.runInput?.images,
-        skills: run.runInput?.skills,
-        onEvent: persist,
-        onCursorRunId: async (cursorRunId) => {
-          await db
-            .update(runs)
-            .set({ cursorRunId })
-            .where(eq(runs.id, job.runId));
-        },
-        shouldCancel,
-        recreateAgentIfMissing: async () => {
-          const recreated = await cursor.createAgent({
-            apiKey,
-            title: agent.title,
-            repoUrl: agent.repoUrl,
-            baseBranch: agent.baseBranch,
-            defaultModel: agent.defaultModel,
-            defaultParams: agent.defaultParams ?? undefined,
-            defaultMode: agent.defaultMode as "agent" | "plan",
-          });
-          if (!recreated.ok) {
-            return recreated;
-          }
-          await db
-            .update(agents)
-            .set({ cursorAgentId: recreated.value.cursorAgentId })
-            .where(eq(agents.id, agent.id));
-          return ok({
-            cursorAgentId: recreated.value.cursorAgentId,
-            agent: recreated.value.agent,
-          });
-        },
+        return result.value;
       });
-      if (!result.ok) {
-        throw result.error;
+
+      if (!keyResult.ok) {
+        await markError(
+          db,
+          redis,
+          job.runId,
+          keyResult.error.code,
+          keyResult.error.message,
+          keyResult.error.details,
+        );
+        return;
       }
-      return result.value;
-    });
 
-    if (!keyResult.ok) {
-      await markError(
-        db,
-        redis,
-        job.runId,
-        keyResult.error.code,
-        keyResult.error.message,
-        keyResult.error.details,
-      );
-      return;
-    }
+      const output = keyResult.value;
+      if (output.status === "cancelled") {
+        await finalizeCancelled(db, redis, job.runId, run.mode);
+        return;
+      }
 
-    const output = keyResult.value;
-    if (output.status === "cancelled") {
-      await finalizeCancelled(db, redis, job.runId, run.mode);
-      return;
-    }
+      const prBranch = output.git?.branches?.find((b) => b.prUrl);
+      await db
+        .update(runs)
+        .set({
+          status: output.status === "error" ? "error" : "done",
+          finishedAt: new Date(),
+          durationMs: output.durationMs ?? null,
+          prUrl: prBranch?.prUrl ?? null,
+          prBranch: prBranch?.branch ?? null,
+          usage: output.usage ?? null,
+        })
+        .where(eq(runs.id, job.runId));
 
-    const prBranch = output.git?.branches?.find((b) => b.prUrl);
-    await db
-      .update(runs)
-      .set({
-        status: output.status === "error" ? "error" : "done",
-        finishedAt: new Date(),
-        durationMs: output.durationMs ?? null,
-        prUrl: prBranch?.prUrl ?? null,
-        prBranch: prBranch?.branch ?? null,
-        usage: output.usage ?? null,
-      })
-      .where(eq(runs.id, job.runId));
-
-    if (output.assistantText) {
-      await db.insert(messages).values({
-        id: uuidv7(),
-        runId: job.runId,
-        role: "assistant",
-        content: output.assistantText,
-      });
+      if (output.assistantText) {
+        await db.insert(messages).values({
+          id: uuidv7(),
+          runId: job.runId,
+          role: "assistant",
+          content: output.assistantText,
+        });
+      }
+    } finally {
+      await eventBatcher.close();
     }
   } catch (error) {
     const appError = error as {
@@ -332,12 +314,12 @@ export async function reconcileStaleRuns(
     limit: 20,
   });
 
-  for (const run of stale) {
+  const reconcileOne = async (run: (typeof stale)[number]): Promise<void> => {
     const agent = await db.query.agents.findFirst({
       where: (a, { eq }) => eq(a.id, run.agentId),
     });
     if (!agent) {
-      continue;
+      return;
     }
     const status = await cursor.withUserKey(db, run.userId, async (apiKey) => {
       const result = await cursor.getRun(
@@ -351,15 +333,15 @@ export async function reconcileStaleRuns(
       return result.value;
     });
     if (!status.ok) {
-      continue;
+      return;
     }
     const mapped = mapSdkTerminalStatus(status.value.status);
     if (!mapped) {
-      continue;
+      return;
     }
     if (mapped === "cancelled") {
       await finalizeCancelled(db, redis, run.id, run.mode);
-      continue;
+      return;
     }
     const dbStatus = mapped;
     await db
@@ -367,6 +349,11 @@ export async function reconcileStaleRuns(
       .set({ status: dbStatus, finishedAt: new Date() })
       .where(eq(runs.id, run.id));
     await publishStatusEvent(db, redis, run.id, dbStatus, run.mode);
+  };
+
+  const concurrency = 3;
+  for (let i = 0; i < stale.length; i += concurrency) {
+    await Promise.all(stale.slice(i, i + concurrency).map(reconcileOne));
   }
 }
 
@@ -460,4 +447,44 @@ async function markError(
     `run:${runId}`,
     JSON.stringify(runEventEnvelopeSchema.parse({ seq, event })),
   );
+}
+
+async function runWithUserApiKey<T>(
+  db: Database,
+  crypto: CryptoService,
+  userId: string,
+  fn: (apiKey: string) => Promise<T>,
+): Promise<Result<T>> {
+  const row = await db.query.cursorKeys.findFirst({
+    where: eq(cursorKeys.userId, userId),
+  });
+  if (!row?.valid) {
+    return err({
+      code: "validation_error",
+      message: "Cursor API key not configured",
+      retryable: false,
+    });
+  }
+  try {
+    const apiKey = crypto.decrypt(row);
+    return ok(await fn(apiKey));
+  } catch (error) {
+    const appError = error as {
+      code?: string;
+      message?: string;
+      retryable?: boolean;
+    };
+    if (appError.code && appError.message) {
+      return err({
+        code: appError.code as "validation_error" | "internal_error",
+        message: appError.message,
+        retryable: appError.retryable ?? false,
+      });
+    }
+    return err({
+      code: "internal_error",
+      message: "Failed to use Cursor API key",
+      retryable: false,
+    });
+  }
 }

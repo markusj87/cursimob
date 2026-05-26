@@ -7,6 +7,7 @@ import { writeAudit } from "../../lib/audit.js";
 import { agents } from "../../db/schema.js";
 import { createAgentSchema, patchAgentSchema } from "../auth/schema.js";
 import { uuidParamSchema } from "../../lib/route-params.js";
+import { loadAgentChatHistory } from "./history-service.js";
 
 /** Cloud agent session management. */
 export async function registerAgentsRoutes(
@@ -121,6 +122,30 @@ export async function registerAgentsRoutes(
         });
       }
       return formatAgentPublic(row);
+    },
+  );
+
+  r.get(
+    "/v1/agents/:id/history",
+    {
+      preHandler: requireAuth,
+      schema: { params: uuidParamSchema },
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+    },
+    async (request, reply) => {
+      if (!request.userId) {
+        return;
+      }
+      const { id } = request.params;
+      const history = await loadAgentChatHistory(deps, request.userId, id);
+      if (!history) {
+        return sendError(reply, 404, {
+          code: "not_found",
+          message: "Agent not found",
+          retryable: false,
+        });
+      }
+      return history;
     },
   );
 

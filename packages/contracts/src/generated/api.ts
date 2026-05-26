@@ -244,6 +244,22 @@ export interface paths {
         patch: operations["patchAgent"];
         trace?: never;
     };
+    "/agents/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAgentHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agents/{id}/repair": {
         parameters: {
             query?: never;
@@ -552,6 +568,19 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             archivedAt?: string | null;
+        };
+        ChatHistoryTurn: {
+            userPrompt: string;
+            assistantText: string;
+            toolCalls: components["schemas"]["ChatHistoryToolCall"][];
+            thinkingText: string;
+            thinkingDurationMs?: number | null;
+        };
+        ChatHistoryToolCall: {
+            id: string;
+            name: string;
+            summary: string;
+            status: string;
         };
         StartRunRequest: {
             prompt: string;
@@ -1221,6 +1250,31 @@ export interface operations {
             default: components["responses"]["ErrorResponse"];
         };
     };
+    getAgentHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ChatHistoryTurn"][];
+                    };
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
     repairAgent: {
         parameters: {
             query?: never;
@@ -1430,7 +1484,11 @@ export interface operations {
     };
     getMyUsage: {
         parameters: {
-            query?: never;
+            query?: {
+                runsPage?: number;
+                runsPageSize?: number;
+                recentRunsOnly?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

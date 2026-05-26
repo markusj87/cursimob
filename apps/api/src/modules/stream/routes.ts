@@ -1,13 +1,12 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AppDeps } from "../../app.js";
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { runEvents, runs } from "../../db/schema.js";
 import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import { extractBearerToken, verifyAccessToken } from "../../lib/jwt.js";
 import { createRedisSubscriber, closeRedisSubscriber } from "../../lib/redis.js";
 import {
   authorizeStreamRun,
-  filterReplayEvents,
   parseStreamRequest,
 } from "./validate.js";
 
@@ -18,7 +17,10 @@ export async function registerStreamRoutes(
 ): Promise<void> {
   app.get(
     "/v1/runs/:id/stream",
-    { websocket: true },
+    {
+      websocket: true,
+      config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+    },
     (
       socket,
       request: FastifyRequest<{
@@ -74,10 +76,13 @@ async function handleStream(
     }
 
     const backlog = await deps.db.query.runEvents.findMany({
-      where: eq(runEvents.runId, parsed.runId),
+      where: and(
+        eq(runEvents.runId, parsed.runId),
+        gt(runEvents.seq, parsed.afterSeq),
+      ),
       orderBy: [runEvents.seq],
     });
-    for (const item of filterReplayEvents(backlog, parsed.afterSeq)) {
+    for (const item of backlog) {
       const envelope = runEventEnvelopeSchema.parse({
         seq: item.seq,
         event: item.payload,

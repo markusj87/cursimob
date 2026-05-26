@@ -24,6 +24,7 @@ export async function registerChatRoutes(
     {
       preHandler: requireAuth,
       schema: { params: uuidParamSchema, body: startRunSchema },
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
       if (!request.userId) {

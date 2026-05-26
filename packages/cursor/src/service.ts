@@ -361,7 +361,7 @@ export class CursorService {
 
     const cancelTask = (async () => {
       while (!(await input.shouldCancel())) {
-        await sleep(500);
+        await sleep(1_000);
       }
       cancelled = true;
       await run.cancel();

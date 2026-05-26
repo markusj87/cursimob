@@ -18,12 +18,18 @@ import {
   purgeOldRunEvents,
   reconcileStaleRuns,
 } from "./run-processor.js";
+import {
+  recordWorkerJobCompleted,
+  recordWorkerJobFailed,
+  renderWorkerPrometheusMetrics,
+} from "./metrics.js";
 
 async function main(): Promise<void> {
   const config = loadWorkerConfig();
   const tlsEnv = toTlsEnv(config);
   const db = createDb(config.DATABASE_URL, {
     ssl: postgresSslOption(tlsEnv),
+    max: config.DATABASE_POOL_MAX,
   });
   const redisTls = redisTlsOption(tlsEnv);
   const redis = new Redis(config.REDIS_URL, {
@@ -72,12 +78,21 @@ async function main(): Promise<void> {
     },
   );
 
+  worker.on("completed", () => {
+    recordWorkerJobCompleted();
+  });
+
   worker.on("failed", (job, err) => {
+    recordWorkerJobFailed();
     log("error", "Run job failed", { jobId: job?.id, error: err.message });
   });
 
   const health = Fastify({ logger: false });
   health.get("/healthz", async () => ({ status: "ok" }));
+  health.get("/metrics", async (_req, reply) => {
+    reply.header("Content-Type", "text/plain; version=0.0.4; charset=utf-8");
+    return renderWorkerPrometheusMetrics();
+  });
   health.get("/readyz", async (_req, reply) => {
     try {
       await redis.ping();
