@@ -14,6 +14,7 @@ import {
 } from "@cursimob/shared";
 import type { Database } from "@cursimob/db";
 import { cursorKeys } from "@cursimob/db";
+import { isCursorSdkRunMode } from "./run-modes.js";
 import { isAgentNotFoundError, mapCursorError } from "./errors.js";
 
 export interface ModelItem {
@@ -173,7 +174,9 @@ export class CursorService {
           ? { id: input.defaultModel, params: input.defaultParams }
           : undefined,
         cloud: { repos, autoCreatePR: true },
-        ...(input.defaultMode ? { mode: input.defaultMode } : {}),
+        ...(input.defaultMode && isCursorSdkRunMode(input.defaultMode)
+          ? { mode: input.defaultMode }
+          : {}),
       } as Parameters<typeof Agent.create>[0]);
       return ok({
         cursorAgentId: agent.agentId,
@@ -317,7 +320,9 @@ export class CursorService {
     if (input.model) {
       sendOptions["model"] = { id: input.model, params: input.params };
     }
-    sendOptions["mode"] = input.mode;
+    if (isCursorSdkRunMode(input.mode)) {
+      sendOptions["mode"] = input.mode;
+    }
     if (input.skills && Object.keys(input.skills).length > 0) {
       sendOptions["agents"] = input.skills;
     }

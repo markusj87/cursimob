@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { runEventEnvelopeSchema } from "@cursimob/contracts";
 import type { RunEvent } from "@cursimob/contracts";
 import type { AppDeps } from "../../app.js";
+import { isUnsupportedCloudRunMode } from "@cursimob/cursor";
 import { newId } from "../../lib/auth-middleware.js";
 import { writeAudit } from "../../lib/audit.js";
 import { agents, messages, runEvents, runs } from "../../db/schema.js";
@@ -48,6 +49,16 @@ export class ChatService {
     });
     if (!agent) {
       return { ok: false, code: "not_found", message: "Agent not found" };
+    }
+
+    const requestedMode = input.mode ?? agent.defaultMode;
+    if (isUnsupportedCloudRunMode(requestedMode)) {
+      return {
+        ok: false,
+        code: "validation_error",
+        message:
+          "Ask and Debug modes are not supported for cloud agents yet. Use Agent to implement changes or Plan to explore first.",
+      };
     }
 
     const existing = await this.deps.db.query.runs.findFirst({

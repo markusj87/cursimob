@@ -240,14 +240,6 @@ class _ChatComposerState extends State<ChatComposer> {
                               widget.onModeSelected(
                                 ComposerInteractionMode.plan,
                               );
-                            case _ComposerMenuAction.ask:
-                              widget.onModeSelected(
-                                ComposerInteractionMode.ask,
-                              );
-                            case _ComposerMenuAction.debug:
-                              widget.onModeSelected(
-                                ComposerInteractionMode.debug,
-                              );
                             case _ComposerMenuAction.image:
                               widget.onPickImages();
                             case _ComposerMenuAction.skills:
@@ -267,19 +259,6 @@ class _ChatComposerState extends State<ChatComposer> {
                             _ComposerMenuAction.plan,
                             widget.mode == ComposerInteractionMode.plan,
                           ),
-                          _modeMenuItem(
-                            l10n.composerModeAsk,
-                            Icons.help_outline_rounded,
-                            _ComposerMenuAction.ask,
-                            widget.mode == ComposerInteractionMode.ask,
-                          ),
-                          _modeMenuItem(
-                            l10n.composerModeDebug,
-                            Icons.bug_report_outlined,
-                            _ComposerMenuAction.debug,
-                            widget.mode == ComposerInteractionMode.debug,
-                          ),
-                          const PopupMenuDivider(),
                           PopupMenuItem(
                             value: _ComposerMenuAction.image,
                             child: ListTile(
@@ -394,7 +373,7 @@ class _ChatComposerState extends State<ChatComposer> {
   }
 }
 
-enum _ComposerMenuAction { agent, plan, ask, debug, image, skills }
+enum _ComposerMenuAction { agent, plan, image, skills }
 
 class _AttachmentChip extends StatelessWidget {
   const _AttachmentChip({

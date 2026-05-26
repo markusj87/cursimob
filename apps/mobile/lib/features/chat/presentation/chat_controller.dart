@@ -92,13 +92,26 @@ class ChatController extends StateNotifier<ChatState> with ChatControllerStreami
     state = state.copyWith(
       selectedModelId: defaultModel,
       selectedParams: agent.defaultParams,
-      mode: ComposerInteractionMode.fromApi(agent.defaultMode).apiValue,
+      mode: _cloudComposerMode(agent.defaultMode),
       repoUrl: agent.repoUrl,
       baseBranch: agent.baseBranch,
     );
   }
 
+  /// Cloud agents only support Agent and Plan modes via @cursor/sdk.
+  String _cloudComposerMode(String? mode) {
+    final parsed = ComposerInteractionMode.fromApi(mode);
+    if (parsed == ComposerInteractionMode.plan) {
+      return ComposerInteractionMode.plan.apiValue;
+    }
+    return ComposerInteractionMode.agent.apiValue;
+  }
+
   void setInteractionMode(ComposerInteractionMode mode) {
+    if (mode == ComposerInteractionMode.ask ||
+        mode == ComposerInteractionMode.debug) {
+      return;
+    }
     state = state.copyWith(mode: mode.apiValue);
   }
 
