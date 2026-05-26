@@ -14,5 +14,14 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "pnpm": {
+    "overrides": {
+      "fast-jwt": ">=6.2.4",
+      "tar": ">=7.5.3",
+      "undici": ">=6.23.0",
+      "drizzle-orm": ">=0.45.2",
+      "@tootallnate/once": ">=2.0.1"
+    }
   }
 }

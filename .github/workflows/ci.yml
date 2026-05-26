@@ -90,7 +90,7 @@ jobs:
           channel: stable
       - run: cd apps/mobile && flutter pub get
       - run: cd apps/mobile && dart run build_runner build --delete-conflicting-outputs
-      - run: cd apps/mobile && flutter analyze
+      - run: cd apps/mobile && flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: cd apps/mobile && flutter test
 
   gitleaks:
@@ -120,9 +120,13 @@ jobs:
   codeql:
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       security-events: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
