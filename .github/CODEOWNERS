@@ -1,0 +1,12 @@
+# Default owners — required review before merge to main.
+* @markusj87
+
+# Release workflow and CI
+/.github/ @markusj87
+
+# Security-sensitive areas
+/apps/api/src/lib/crypto* @markusj87
+/apps/api/src/lib/jwt* @markusj87
+/apps/api/src/routes/auth* @markusj87
+/packages/shared/src/crypto* @markusj87
+/packages/shared/src/redactor* @markusj87
