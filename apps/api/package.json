@@ -24,7 +24,7 @@
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/websocket": "^11.0.2",
     "argon2": "^0.44.0",
-    "bullmq": "^5.53.0",
+    "bullmq": "^5.78.0",
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.3.3",
     "fastify-type-provider-zod": "^4.0.2",

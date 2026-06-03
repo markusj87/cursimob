@@ -17,7 +17,7 @@
     "@cursimob/cursor": "workspace:*",
     "@cursimob/db": "workspace:*",
     "@cursimob/shared": "workspace:*",
-    "bullmq": "^5.53.0",
+    "bullmq": "^5.78.0",
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.3.3",
     "ioredis": "^5.6.1",

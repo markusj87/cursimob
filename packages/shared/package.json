@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@cursimob/contracts": "workspace:*",
-    "bullmq": "^5.53.0"
+    "bullmq": "^5.78.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.28.0",
